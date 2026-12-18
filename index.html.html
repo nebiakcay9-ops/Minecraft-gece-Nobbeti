@@ -1,0 +1,3725 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Minecraft: Gece Nöbeti</title>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    <style>
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: #07090e;
+            color: #ffffff;
+            font-family: 'Press Start 2P', monospace;
+            overflow: hidden;
+            width: 100vw;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: #06080d;
+        }
+
+        canvas {
+            display: block;
+            image-rendering: pixelated;
+            cursor: crosshair;
+            box-shadow: 0 0 60px rgba(0, 0, 0, 0.98);
+        }
+
+        /* Üst HUD Çubuğu */
+        #top-hud {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            right: 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            pointer-events: none;
+            z-index: 15;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .mc-panel {
+            background: rgba(18, 20, 26, 0.86);
+            border: 3px solid #555555;
+            box-shadow: inset 3px 3px 0px #888888, inset -3px -3px 0px #222222, 0 4px 12px rgba(0,0,0,0.8);
+            padding: 9px 12px;
+            border-radius: 4px;
+            font-size: 10px;
+            line-height: 1.6;
+            text-shadow: 2px 2px 0px #000;
+            pointer-events: auto;
+        }
+
+        .hud-right-group {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            pointer-events: auto;
+        }
+
+        .wave-badge {
+            color: #ffaa00;
+            font-size: 11px;
+        }
+
+        .theme-tag {
+            display: inline-block;
+            font-size: 8px;
+            padding: 2px 6px;
+            margin-top: 3px;
+            border-radius: 2px;
+            background: rgba(46, 204, 113, 0.22);
+            border: 1px solid #2ecc71;
+            color: #7dffb3;
+        }
+
+        .time-bar-container {
+            width: 170px;
+            height: 10px;
+            background: #111;
+            border: 2px solid #555;
+            margin-top: 6px;
+            position: relative;
+        }
+
+        #night-progress {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, #2ecc71, #ffaa00);
+            transition: width 0.2s linear;
+        }
+
+        /* Sağ Üst Duraklatma ve Tüccar Butonları */
+        .icon-btn {
+            background: #6b6b6b;
+            color: #fff;
+            border: 3px solid #111;
+            box-shadow: inset 3px 3px 0 #a8a8a8, inset -3px -3px 0 #3a3a3a, 0 4px 8px rgba(0,0,0,0.7);
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            padding: 10px 12px;
+            cursor: pointer;
+            text-shadow: 2px 2px 0 #000;
+            transition: transform 0.08s, background 0.1s;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .icon-btn:hover {
+            background: #5b8731;
+            box-shadow: inset 3px 3px 0 #88c44d, inset -3px -3px 0 #37541b;
+            color: #ffffa0;
+        }
+
+        .icon-btn:active {
+            transform: translateY(2px);
+        }
+
+        .merchant-btn {
+            background: #1f7a4c;
+            box-shadow: inset 3px 3px 0 #45b87d, inset -3px -3px 0 #11472c, 0 4px 8px rgba(0,0,0,0.7);
+        }
+
+        /* Alt Hotbar ve XP */
+        #bottom-hud {
+            position: absolute;
+            bottom: 14px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            z-index: 15;
+            pointer-events: none;
+        }
+
+        #xp-bar {
+            width: 100%;
+            height: 7px;
+            background: #1a1a1a;
+            border: 2px solid #000;
+            position: relative;
+            overflow: hidden;
+        }
+
+        #xp-fill {
+            height: 100%;
+            width: 0%;
+            background: #7cfc00;
+            box-shadow: inset 0 2px 0 #b8ff70;
+            transition: width 0.2s;
+        }
+
+        #hotbar {
+            display: flex;
+            background: #8b8b8b;
+            border: 3px solid #2b2b2b;
+            box-shadow: inset 3px 3px 0 #c6c6c6, inset -3px -3px 0 #555555, 0 6px 15px rgba(0,0,0,0.85);
+            padding: 3px;
+            gap: 4px;
+            pointer-events: auto;
+        }
+
+        .hotbar-slot {
+            width: 50px;
+            height: 50px;
+            background: #8b8b8b;
+            border: 3px solid #373737;
+            box-shadow: inset 3px 3px 0 #555555, inset -2px -2px 0 #c6c6c6;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            cursor: pointer;
+        }
+
+        .hotbar-slot.active {
+            border-color: #ffffff;
+            box-shadow: 0 0 0 2px #000, inset 0 0 8px rgba(255,255,255,0.45);
+            transform: scale(1.05);
+            z-index: 2;
+        }
+
+        .slot-count {
+            position: absolute;
+            bottom: 2px;
+            right: 4px;
+            font-size: 9px;
+            color: #fff;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .slot-key {
+            position: absolute;
+            top: 2px;
+            left: 4px;
+            font-size: 8px;
+            color: #e0e0e0;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        /* Modal & Overlay Ekranları */
+        .overlay-screen {
+            position: absolute;
+            inset: 0;
+            background: rgba(6, 10, 14, 0.82);
+            backdrop-filter: blur(4px);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 50;
+            padding: 18px;
+            text-align: center;
+            overflow-y: auto;
+        }
+
+        .modal-box {
+            background: #2b2b30;
+            border: 4px solid #000;
+            box-shadow: inset 4px 4px 0 #666, inset -4px -4px 0 #1a1a1a, 0 12px 35px rgba(0,0,0,0.9);
+            padding: 22px;
+            max-width: 780px;
+            width: 95%;
+            max-height: 90vh;
+            overflow-y: auto;
+            text-align: center;
+        }
+
+        .mc-title {
+            font-size: clamp(18px, 3.5vw, 34px);
+            color: #ffaa00;
+            text-shadow: 4px 4px 0px #3f2200, 0 0 20px rgba(255, 170, 0, 0.45);
+            margin-bottom: 12px;
+            line-height: 1.4;
+        }
+
+        .mc-subtitle {
+            font-size: clamp(9px, 1.4vw, 12px);
+            color: #d8e6dc;
+            max-width: 680px;
+            line-height: 1.8;
+            margin: 0 auto 20px auto;
+            text-shadow: 2px 2px 0 #000;
+        }
+
+        .mc-btn {
+            background: #727272;
+            color: #ffffff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 12px;
+            padding: 13px 22px;
+            border: 4px solid #000000;
+            box-shadow: inset 4px 4px 0px #aaaaaa, inset -4px -4px 0px #444444;
+            cursor: pointer;
+            text-shadow: 2px 2px 0px #222222;
+            transition: transform 0.08s, background 0.1s;
+            margin: 5px;
+        }
+
+        .mc-btn:hover {
+            background: #5b8731;
+            box-shadow: inset 4px 4px 0px #88c44d, inset -4px -4px 0px #37541b;
+            color: #ffffa0;
+        }
+
+        .mc-btn:active {
+            transform: translateY(2px);
+        }
+
+        .mc-btn.danger {
+            background: #8a2c2c;
+            box-shadow: inset 4px 4px 0px #c45252, inset -4px -4px 0px #4d1414;
+        }
+        .mc-btn.danger:hover {
+            background: #a83232;
+        }
+
+        .mc-btn.emerald {
+            background: #1f7a4c;
+            box-shadow: inset 4px 4px 0px #48b87e, inset -4px -4px 0px #0f4228;
+        }
+        .mc-btn.emerald:hover {
+            background: #27995f;
+        }
+
+        /* Ayarlar Menüsü Özel Stilleri */
+        .settings-row {
+            background: #1e1e24;
+            border: 3px solid #444;
+            padding: 14px;
+            margin-bottom: 14px;
+            text-align: left;
+        }
+
+        .settings-label {
+            font-size: 11px;
+            color: #ffaa00;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        /* Hassasiyet Sağa-Sola Yön Tuşu & Sürgüsü */
+        .sens-controller {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-top: 8px;
+        }
+
+        .dir-arrow-btn {
+            width: 44px;
+            height: 40px;
+            background: #555;
+            border: 3px solid #000;
+            box-shadow: inset 2px 2px 0 #999, inset -2px -2px 0 #222;
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 14px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .dir-arrow-btn:hover {
+            background: #5b8731;
+            color: #ffff55;
+        }
+
+        .dir-arrow-btn:active {
+            transform: scale(0.95);
+        }
+
+        .sens-track {
+            flex: 1;
+            height: 36px;
+            background: #111;
+            border: 3px solid #555;
+            position: relative;
+            cursor: ew-resize;
+            display: flex;
+            align-items: center;
+            padding: 0 6px;
+        }
+
+        .sens-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, #2ecc71, #f1c40f, #e74c3c);
+            opacity: 0.35;
+            pointer-events: none;
+        }
+
+        .sens-thumb {
+            position: absolute;
+            width: 24px;
+            height: 28px;
+            background: #ffaa00;
+            border: 3px solid #000;
+            box-shadow: inset 2px 2px 0 #ffe082;
+            transform: translateX(-50%);
+            pointer-events: none;
+        }
+
+        .option-pill-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .pill-btn {
+            background: #3a3a44;
+            color: #ccc;
+            border: 3px solid #111;
+            padding: 9px 12px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 9px;
+            cursor: pointer;
+        }
+
+        .pill-btn.selected {
+            background: #2ecc71;
+            color: #000;
+            border-color: #fff;
+        }
+
+        /* Bölüm Seçme Izgarası (30 Bölüm - 3 Tema) */
+        .theme-section {
+            margin-bottom: 18px;
+            padding: 12px;
+            border: 3px solid #444;
+            background: rgba(16, 18, 24, 0.85);
+            text-align: left;
+        }
+
+        .theme-section-title {
+            font-size: 11px;
+            margin-bottom: 10px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .level-grid {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 8px;
+        }
+
+        .level-btn {
+            background: #444;
+            color: #fff;
+            border: 3px solid #000;
+            box-shadow: inset 2px 2px 0 #777, inset -2px -2px 0 #222;
+            padding: 10px 4px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 10px;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .level-btn:hover {
+            transform: translateY(-2px);
+            border-color: #ffff55;
+        }
+
+        .level-btn.boss {
+            background: #7a2323;
+            box-shadow: inset 2px 2px 0 #c94b4b, inset -2px -2px 0 #3d0c0c;
+            color: #ffdd55;
+        }
+
+        .level-btn.active-lvl {
+            outline: 3px solid #55ff55;
+        }
+
+        /* Tüccar Mağazası */
+        .shop-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 10px;
+            margin-top: 12px;
+            text-align: left;
+        }
+
+        /* Ekran İçi Kompakt Kontrol Tuşları (Tüm Cihazlarda Görünür, Ekranı Kaplamaz) */
+        #onscreen-controls {
+            position: absolute;
+            bottom: 16px;
+            left: 16px;
+            right: 16px;
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            z-index: 16;
+            pointer-events: none;
+        }
+
+        .touch-pad {
+            display: grid;
+            grid-template-columns: repeat(3, 40px);
+            grid-template-rows: repeat(3, 40px);
+            gap: 4px;
+            pointer-events: auto;
+            opacity: 0.85;
+            transition: opacity 0.15s;
+        }
+
+        .touch-pad:hover, .action-pad:hover {
+            opacity: 1;
+        }
+
+        .touch-btn {
+            background: rgba(45, 48, 56, 0.78);
+            border: 2px solid #111;
+            box-shadow: inset 2px 2px 0 rgba(255,255,255,0.22), inset -2px -2px 0 rgba(0,0,0,0.5);
+            color: #fff;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 11px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+            cursor: pointer;
+            text-shadow: 1px 1px 0 #000;
+        }
+
+        .touch-btn:active {
+            transform: scale(0.93);
+            background: rgba(91, 135, 49, 0.9);
+        }
+
+        .action-pad {
+            display: flex;
+            flex-direction: row;
+            gap: 8px;
+            pointer-events: auto;
+            opacity: 0.88;
+            transition: opacity 0.15s;
+        }
+
+        .action-btn {
+            padding: 10px 11px;
+            font-size: 10px;
+            min-width: 46px;
+            min-height: 44px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 3px;
+        }
+
+        .action-btn span {
+            font-size: 7px;
+            color: #f8fafc;
+        }
+
+        /* Analog Joystick Stilleri */
+        #analog-zone {
+            width: 118px;
+            height: 118px;
+            border-radius: 50%;
+            background: rgba(35, 38, 46, 0.65);
+            border: 3px solid rgba(255, 255, 255, 0.25);
+            box-shadow: inset 0 0 16px rgba(0, 0, 0, 0.7);
+            position: relative;
+            pointer-events: auto;
+            display: none;
+            touch-action: none;
+        }
+
+        /* Görsel boyutu koruyarak dokunmatik yakalama alanını genişletir */
+        #analog-zone::before {
+            content: '';
+            position: absolute;
+            inset: -38px;
+            border-radius: 50%;
+        }
+
+        #analog-stick {
+            width: 46px;
+            height: 46px;
+            border-radius: 50%;
+            background: radial-gradient(circle at 35% 35%, #88c44d, #486e23);
+            border: 3px solid #111;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.8);
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            pointer-events: none;
+        }
+
+        .keybind-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+            margin-top: 8px;
+        }
+
+        .keybind-btn {
+            background: #2f2f38;
+            color: #fff;
+            border: 2px solid #555;
+            padding: 8px 10px;
+            font-family: 'Press Start 2P', monospace;
+            font-size: 9px;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .keybind-btn.listening {
+            background: #b45309;
+            border-color: #facc15;
+            color: #fef08a;
+        }
+
+        /* Responsive Tasarım & Media Queries (Tablet, Mobil Dikey & Yatay Ekranlar) */
+        @media (max-width: 1024px) {
+            .modal-box {
+                width: 96%;
+                padding: 16px;
+            }
+            .shop-grid {
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            #top-hud {
+                top: 8px;
+                left: 8px;
+                right: 8px;
+                gap: 6px;
+            }
+            .mc-panel {
+                font-size: 8px;
+                padding: 6px 8px;
+            }
+            .time-bar-container {
+                width: 120px;
+                height: 8px;
+            }
+            .icon-btn {
+                font-size: 9px;
+                padding: 8px 9px;
+            }
+            .hotbar-slot {
+                width: 42px;
+                height: 42px;
+            }
+            .level-grid {
+                grid-template-columns: repeat(5, 1fr);
+                gap: 5px;
+            }
+            .touch-pad {
+                grid-template-columns: repeat(3, 36px);
+                grid-template-rows: repeat(3, 36px);
+            }
+            #onscreen-controls {
+                bottom: 72px;
+                left: 10px;
+                right: 10px;
+            }
+            .action-btn {
+                padding: 8px 9px;
+                min-width: 42px;
+                min-height: 40px;
+                font-size: 9px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .wave-badge {
+                font-size: 9px;
+            }
+            .theme-tag {
+                font-size: 7px;
+                padding: 2px 4px;
+            }
+            .time-bar-container {
+                width: 95px;
+            }
+            .hotbar-slot {
+                width: 38px;
+                height: 38px;
+            }
+            .touch-pad {
+                grid-template-columns: repeat(3, 32px);
+                grid-template-rows: repeat(3, 32px);
+                gap: 3px;
+            }
+            .action-pad {
+                gap: 5px;
+            }
+            .action-btn {
+                padding: 6px 7px;
+                min-width: 38px;
+                min-height: 38px;
+            }
+            .mc-btn {
+                font-size: 10px;
+                padding: 10px 14px;
+            }
+        }
+
+        @media (max-height: 500px) and (orientation: landscape) {
+            #top-hud {
+                top: 4px;
+                left: 6px;
+                right: 6px;
+            }
+            #bottom-hud {
+                bottom: 6px;
+            }
+            .hotbar-slot {
+                width: 36px;
+                height: 36px;
+            }
+            #onscreen-controls {
+                bottom: 10px;
+            }
+            .modal-box {
+                max-height: 94vh;
+                padding: 12px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Üst HUD -->
+    <div id="top-hud">
+        <div class="mc-panel">
+            <div class="wave-badge" id="wave-display">BÖLÜM 1 / 30</div>
+            <div class="theme-tag" id="theme-badge">🌲 ZÜMRÜT ORMAN</div>
+            <div id="enemies-left" style="color:#ccc; margin-top:4px;">Düşman: 0</div>
+            <div class="time-bar-container">
+                <div id="night-progress"></div>
+            </div>
+        </div>
+
+        <div class="hud-right-group">
+            <div class="mc-panel" style="text-align: right;">
+                <div style="color:#55ff88;">💎 ZÜMRÜT: <span id="emerald-display">0</span></div>
+                <div style="color:#ffaa00; margin-top:3px;">🏠 KULÜBE: <span id="cabin-hp-display">%100</span></div>
+                <div style="color:#88ff88; font-size:8px; margin-top:3px;" id="campfire-buff"></div>
+            </div>
+
+            <button class="icon-btn merchant-btn" onclick="toggleMerchant()" title="Tüccar & Üs (B)">
+                💎 <span data-i18n="shopBtn">TÜCCAR (B)</span>
+            </button>
+
+            <button class="icon-btn" onclick="togglePause()" title="Duraklat (ESC)">
+                ⏸
+            </button>
+        </div>
+    </div>
+
+    <div id="toast-msg">Bildirim</div>
+
+    <!-- Alt Hotbar -->
+    <div id="bottom-hud">
+        <div id="xp-bar"><div id="xp-fill"></div></div>
+        <div id="hotbar">
+            <div class="hotbar-slot active" data-slot="0" onclick="selectSlot(0)">
+                <span class="slot-key">1</span>
+                <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                    <rect x="12" y="1" width="3" height="3" fill="#ffffff"/>
+                    <rect x="11" y="2" width="3" height="3" fill="#55ffff"/>
+                    <rect x="9" y="4" width="3" height="3" fill="#d8d8d8"/>
+                    <rect x="7" y="6" width="3" height="3" fill="#b8b8b8"/>
+                    <rect x="5" y="8" width="3" height="3" fill="#b8b8b8"/>
+                    <rect x="3" y="7" width="2" height="2" fill="#555555"/>
+                    <rect x="7" y="11" width="2" height="2" fill="#555555"/>
+                    <rect x="4" y="9" width="3" height="3" fill="#6b4423"/>
+                    <rect x="2" y="11" width="3" height="3" fill="#6b4423"/>
+                </svg>
+            </div>
+            <div class="hotbar-slot" data-slot="1" onclick="selectSlot(1)">
+                <span class="slot-key">2</span>
+                <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                    <rect x="3" y="6" width="10" height="5" fill="#c6862e"/>
+                    <rect x="4" y="5" width="8" height="2" fill="#e5a94c"/>
+                    <rect x="2" y="7" width="12" height="3" fill="#9c6319"/>
+                </svg>
+                <span class="slot-count" id="bread-count">3</span>
+            </div>
+            <div class="hotbar-slot" data-slot="2" onclick="selectSlot(2)">
+                <span class="slot-key">3</span>
+                <svg width="26" height="26" viewBox="0 0 16 16" shape-rendering="crispEdges">
+                    <rect x="3" y="2" width="3" height="12" fill="#9c7a46"/>
+                    <rect x="10" y="2" width="3" height="12" fill="#9c7a46"/>
+                    <rect x="2" y="5" width="12" height="2" fill="#b8945a"/>
+                    <rect x="2" y="10" width="12" height="2" fill="#7d6034"/>
+                </svg>
+                <span class="slot-count" id="wood-count">8</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Ekran İçi Yön Tuşları ve Kenar Aksiyon Butonları -->
+    <div id="onscreen-controls">
+        <div id="left-control-wrapper" style="pointer-events:auto;">
+            <div class="touch-pad" id="dpad-pad">
+                <div></div>
+                <button class="touch-btn" id="btn-up" title="Yukarı">▲</button>
+                <div></div>
+                <button class="touch-btn" id="btn-left" title="Sola">◀</button>
+                <button class="touch-btn" id="btn-down" title="Aşağı">▼</button>
+                <button class="touch-btn" id="btn-right" title="Sağa">▶</button>
+            </div>
+            <div id="analog-zone">
+                <div id="analog-stick"></div>
+            </div>
+        </div>
+        <div class="action-pad">
+            <button class="touch-btn action-btn" style="background:rgba(31,122,76,0.88);" id="btn-merchant" title="Köylü Tüccar (B / Sağ Tık)">
+                💎<span>TÜCCAR</span>
+            </button>
+            <button class="touch-btn action-btn" style="background:rgba(198,134,46,0.85);" id="btn-eat" title="Ekmek Ye (E)">
+                🍞<span>EKMEK</span>
+            </button>
+            <button class="touch-btn action-btn" style="background:rgba(180,50,50,0.88);" id="btn-attack" title="Kılıç Vur (Space)">
+                ⚔️<span>SALDIR</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ANA MENÜ EKRANI -->
+    <div id="start-screen" class="overlay-screen">
+        <h1 class="mc-title">MINECRAFT:<br><span data-i18n="gameTitleSub">GECE NÖBETİ</span></h1>
+        <p class="mc-subtitle" data-i18n="startDesc">
+            30 Bölümlük destansı savunma! Zümrüt Orman'dan Dondurucu Buzul'a ve Kızıl Nether'e kadar üssünü koru, ganimetlerini zümrüte çevir ve güçlen.
+        </p>
+
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom: 16px;">
+            <button class="mc-btn emerald" onclick="startGame(currentLevel)" data-i18n="startBtn">▶ NÖBETE BAŞLA</button>
+            <button class="mc-btn" onclick="openLevelSelect()" data-i18n="selectLevelBtn">🗺️ BÖLÜM SEÇ (1-30)</button>
+            <button class="mc-btn" onclick="openSettings()" data-i18n="settingsBtn">⚙️ AYARLAR</button>
+        </div>
+
+        <div class="mc-panel" style="max-width: 650px; font-size: 9px; color: #b8e6c8;">
+            [WASD] Hareket • [SOL TIK / SPACE] Kılıç • [E] Ekmek • [SAĞ TIK / B] Tüccar & Çit Onarımı
+        </div>
+    </div>
+
+    <!-- ANA MENÜ EKRANI -->
+    <div id="start-screen" class="overlay-screen">
+        <h1 class="mc-title">MINECRAFT:<br><span data-i18n="gameTitleSub">GECE NÖBETİ</span></h1>
+        <p class="mc-subtitle" data-i18n="startDesc">
+            30 Bölümlük destansı savunma! Zümrüt Orman'dan Dondurucu Buzul'a ve Kızıl Nether'e kadar üssünü koru, ganimetlerini zümrüte çevir ve güçlen.
+        </p>
+
+        <div style="display:flex; flex-wrap:wrap; justify-content:center; gap:10px; margin-bottom: 16px;">
+            <button class="mc-btn emerald" onclick="startGame(currentLevel)" data-i18n="startBtn">▶ NÖBETE BAŞLA</button>
+            <button class="mc-btn" onclick="openLevelSelect()" data-i18n="selectLevelBtn">🗺️ BÖLÜM SEÇ (1-30)</button>
+            <button class="mc-btn" onclick="openSettings()" data-i18n="settingsBtn">⚙️ AYARLAR</button>
+        </div>
+
+        <div class="mc-panel" style="max-width: 650px; font-size: 9px; color: #b8e6c8;">
+            [WASD] Hareket • [SOL TIK / SPACE] Kılıç • [E] Ekmek • [F] Çit Onar (💎) • [SAĞ TIK / B] Tüccar
+        </div>
+    </div>
+
+    <!-- DURAKLATMA MENÜSÜ (İstenen 3 Seçenek) -->
+    <div id="pause-screen" class="overlay-screen" style="display: none;">
+        <div class="modal-box" style="max-width: 440px;">
+            <h2 class="mc-title" style="font-size: 22px;" data-i18n="pausedTitle">OYUN DURAKLATILDI</h2>
+            <div style="display: flex; flex-direction: column; gap: 12px; margin-top: 20px;">
+                <button class="mc-btn emerald" id="sound-toggle-btn" onclick="toggleSound()">
+                    🔊 SES: AÇIK
+                </button>
+                <button class="mc-btn" onclick="openSettings()" data-i18n="settingsBtn">
+                    ⚙️ AYARLAR
+                </button>
+                <button class="mc-btn danger" onclick="quitToMenu()" data-i18n="quitBtn">
+                    🚪 OYUNDAN ÇIK
+                </button>
+                <button class="mc-btn" style="margin-top:8px; font-size:10px;" onclick="togglePause()" data-i18n="resumeBtn">
+                    ▶ DEVAM ET
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- AYARLAR MENÜSÜ -->
+    <div id="settings-screen" class="overlay-screen" style="display: none;">
+        <div class="modal-box">
+            <h2 class="mc-title" style="font-size: 20px;" data-i18n="settingsTitle">⚙️ AYARLAR</h2>
+
+            <!-- 1. Hassasiyet Ayarı (0.01 - 10.00 + Sağa Sola Yön Kontrolü) -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span data-i18n="sensLabel">HASSASİYET (NİŞAN / HAREKET)</span>
+                    <span id="sens-value-display" style="color:#55ff55; font-size:13px;">1.00</span>
+                </div>
+                <div class="sens-controller">
+                    <button class="dir-arrow-btn" id="sens-left-btn" title="Sola (Azalt)">◀</button>
+                    <div class="sens-track" id="sens-track">
+                        <div class="sens-fill" id="sens-fill"></div>
+                        <div class="sens-thumb" id="sens-thumb"></div>
+                    </div>
+                    <button class="dir-arrow-btn" id="sens-right-btn" title="Sağa (Artır)">▶</button>
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:8px; color:#888; margin-top:6px;">
+                    <span>0.01 (SOL)</span>
+                    <span data-i18n="sensHint">Yön tuşuna bas veya çubuğu sağa/sola sürükle</span>
+                    <span>10.00 (SAĞ)</span>
+                </div>
+            </div>
+
+            <!-- 2. Çözünürlük Ayarı -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span data-i18n="resLabel">ÇÖZÜNÜRLÜK</span>
+                    <span id="res-current-label" style="color:#55ffff;">1280x820</span>
+                </div>
+                <div class="option-pill-group" id="res-options">
+                    <button class="pill-btn" data-res="640x410" onclick="setResolution(640, 410, this)">640x410 (Düşük)</button>
+                    <button class="pill-btn" data-res="960x615" onclick="setResolution(960, 615, this)">960x615 (Orta)</button>
+                    <button class="pill-btn selected" data-res="1280x820" onclick="setResolution(1280, 820, this)">1280x820 (Yüksek)</button>
+                    <button class="pill-btn" data-res="1600x1025" onclick="setResolution(1600, 1025, this)">1600x1025 (Ultra)</button>
+                </div>
+            </div>
+
+            <!-- 3. Dil Değiştirme -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span data-i18n="langLabel">DİL / LANGUAGE</span>
+                </div>
+                <div class="option-pill-group">
+                    <button class="pill-btn selected" id="lang-tr-btn" onclick="setLanguage('tr')">🇹🇷 TÜRKÇE</button>
+                    <button class="pill-btn" id="lang-en-btn" onclick="setLanguage('en')">🇬🇧 ENGLISH</button>
+                </div>
+            </div>
+
+            <!-- Kostüm / Karakter Seçimi -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span>👕 KOSTÜM / KARAKTER SEÇİMİ</span>
+                    <span id="skin-current-label" style="color:#55ff55;">STEVE</span>
+                </div>
+                <div class="option-pill-group" id="skin-options">
+                    <button class="pill-btn" data-skin="alex" onclick="setSkin('alex', this)">🟠 ALEX</button>
+                    <button class="pill-btn selected" data-skin="steve" onclick="setSkin('steve', this)">🔵 STEVE</button>
+                    <button class="pill-btn" data-skin="kai" onclick="setSkin('kai', this)">🟡 KAI</button>
+                    <button class="pill-btn" data-skin="efe" onclick="setSkin('efe', this)">🟣 EFE</button>
+                    <button class="pill-btn" data-skin="ari" onclick="setSkin('ari', this)">🟧 ARI</button>
+                </div>
+            </div>
+
+            <!-- Müzik Ayarları (Açma/Kapama ve %0 - %100 Ses Seviyesi) -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span>🎵 MELODİK MÜZİK (GECE NÖBETİ)</span>
+                    <span id="music-vol-display" style="color:#55ff55; font-size:12px;">%25</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:10px; margin-top:6px;">
+                    <button class="pill-btn selected" id="music-toggle-btn" onclick="toggleMusic()">🔊 AÇIK</button>
+                    <input type="range" id="music-volume-slider" min="0" max="100" value="25"
+                           style="flex:1; accent-color:#2ecc71; cursor:pointer;"
+                           oninput="setMusicVolume(this.value)">
+                </div>
+                <div style="display:flex; justify-content:space-between; font-size:8px; color:#888; margin-top:6px;">
+                    <span>%0 (SESSİZ)</span>
+                    <span>Sözsüz & Kendine Has Melodi</span>
+                    <span>%100 (TAM)</span>
+                </div>
+            </div>
+
+            <!-- 4. Ekran Kontrol & Analog Seçenekleri -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span>EKRAN KONTROL TİPİ (ANALOG / D-PAD)</span>
+                    <span id="control-mode-label" style="color:#55ff55;">KLASİK ANALOG</span>
+                </div>
+                <div class="option-pill-group" id="control-mode-options">
+                    <button class="pill-btn" data-mode="dpad" onclick="setControlMode('dpad', this)">➕ 4 YÖN TUŞU (D-PAD)</button>
+                    <button class="pill-btn selected" data-mode="analog_classic" onclick="setControlMode('analog_classic', this)">🕹️ KLASİK ANALOG</button>
+                    <button class="pill-btn" data-mode="analog_dynamic" onclick="setControlMode('analog_dynamic', this)">🎯 DİNAMİK ANALOG</button>
+                    <button class="pill-btn" data-mode="hidden" onclick="setControlMode('hidden', this)">⌨️ SADECE KLAVYE</button>
+                </div>
+            </div>
+
+            <!-- 5. Klavye Hareket Tuşlarını Değiştirme -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span>KLAVYE HAREKET TUŞLARI</span>
+                    <div style="display:flex; gap:6px;">
+                        <button class="pill-btn" style="padding:5px 8px; font-size:8px;" onclick="applyKeyPreset('wasd')">WASD</button>
+                        <button class="pill-btn" style="padding:5px 8px; font-size:8px;" onclick="applyKeyPreset('arrows')">OK TUŞLARI</button>
+                    </div>
+                </div>
+                <div class="keybind-grid">
+                    <button class="keybind-btn" id="bind-up" onclick="startRebind('up')"><span>YUKARI:</span><span style="color:#55ffff;">W</span></button>
+                    <button class="keybind-btn" id="bind-down" onclick="startRebind('down')"><span>AŞAĞI:</span><span style="color:#55ffff;">S</span></button>
+                    <button class="keybind-btn" id="bind-left" onclick="startRebind('left')"><span>SOLA:</span><span style="color:#55ffff;">A</span></button>
+                    <button class="keybind-btn" id="bind-right" onclick="startRebind('right')"><span>SAĞA:</span><span style="color:#55ffff;">D</span></button>
+                </div>
+            </div>
+
+            <!-- 6. Bölüm Seçme Ekranı Erişimi -->
+            <div class="settings-row">
+                <div class="settings-label">
+                    <span data-i18n="levelSelectSettingLabel">BÖLÜM SEÇİMİ (30 BÖLÜM / 3 TEMA)</span>
+                </div>
+                <button class="mc-btn emerald" style="width:100%; margin:0;" onclick="openLevelSelect()" data-i18n="openLevelSelectBtn">
+                    🗺️ BÖLÜM SEÇME EKRANINI AÇ (1 - 30)
+                </button>
+            </div>
+
+            <button class="mc-btn" onclick="closeSettings()" data-i18n="backBtn">✔ TAMAM / GERİ</button>
+        </div>
+    </div>
+
+    <!-- BÖLÜM SEÇME EKRANI (1 - 30) -->
+    <div id="level-select-screen" class="overlay-screen" style="display: none;">
+        <div class="modal-box">
+            <h2 class="mc-title" style="font-size: 20px;" data-i18n="levelSelectTitle">🗺️ BÖLÜM SEÇİMİ (1 - 30)</h2>
+            <p class="mc-subtitle" style="margin-bottom: 14px;" data-i18n="levelSelectSub">
+                Her 10 bölümde yeni bir biyom teması açılır. İstediğin bölümü seçip doğrudan başlayabilirsin!
+            </p>
+            <div id="level-themes-container"></div>
+            <button class="mc-btn" onclick="closeLevelSelect()" data-i18n="closeBtn">✖ KAPAT</button>
+        </div>
+    </div>
+
+    <!-- BÖLÜM TAMAMLANDI / DİNLENME EKRANI -->
+    <div id="level-complete-screen" class="overlay-screen" style="display: none;">
+        <div class="modal-box" style="max-width: 520px;">
+            <h2 class="mc-title" style="font-size: 20px; color: #55ff55;" id="lvl-complete-title">✅ GÜN 1 TAMAMLANDI!</h2>
+            <p class="mc-subtitle" id="lvl-complete-desc" style="margin-bottom: 14px;">
+                Sahadaki tüm ganimetler toplandı, canların ve kulübe tamamen yenilendi!
+            </p>
+            <div class="mc-panel" style="margin-bottom: 18px; text-align: left; color: #e2e8f0; line-height: 2;">
+                <div style="color:#ffaa00; text-align:center; margin-bottom:6px; border-bottom:2px solid #444; padding-bottom:4px;">📊 GÜNÜN İSTATİSTİKLERİ</div>
+                <div>⚔️ Yenilen Yaratık: <span id="stat-kills" style="color:#55ff55; float:right;">0</span></div>
+                <div>📦 Toplanan Ganimet: <span id="stat-loot" style="color:#facc15; float:right;">0</span></div>
+                <div>💎 Kazanılan / Toplam Zümrüt: <span id="lvl-complete-emeralds" style="color:#55ff88; float:right;">0</span></div>
+                <div>❤️ Sağlık & Kulübe Durumu: <span style="color:#55ff55; float:right;">%100 YENİLENDİ</span></div>
+            </div>
+            <div style="display: flex; flex-direction: column; gap: 10px;">
+                <button class="mc-btn emerald" onclick="proceedToNextLevel()" id="next-level-btn">
+                    ▶ SONRAKİ BÖLÜME GEÇ
+                </button>
+                <button class="mc-btn" onclick="openMerchantFromLevelComplete()">
+                    💎 KÖYLÜ TÜCCAR / ÜS GELİŞTİR
+                </button>
+                <button class="mc-btn danger" onclick="quitToMenu()">
+                    🏠 ANA MENÜYE DÖN
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- KÖYLÜ TÜCCAR & ÜS GELİŞTİRME MAĞAZASI -->
+    <div id="merchant-screen" class="overlay-screen" style="display: none;">
+        <div class="modal-box">
+            <h2 class="mc-title" style="font-size: 18px; color:#55ff88;">💎 KÖYLÜ TÜCCAR & ÜS ATÖLYESİ</h2>
+            <div style="font-size: 11px; color: #ffff55; margin-bottom: 12px;">
+                MEVCUT ZÜMRÜT: <span id="shop-emeralds">0</span> 💎
+            </div>
+
+            <!-- Ganimet Satış Alanı -->
+            <div class="settings-row" style="margin-bottom: 12px;">
+                <div class="settings-label">
+                    <span>📦 GANİMETLERİNİ SAT</span>
+                    <button class="pill-btn selected" onclick="sellAllLoot()">TÜMÜNÜ SAT</button>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px; font-size:9px;" id="loot-sell-list"></div>
+            </div>
+
+            <!-- Üs & Ekipman Geliştirmeleri -->
+            <div class="shop-grid" id="upgrades-list"></div>
+
+            <button class="mc-btn" style="margin-top:16px;" onclick="toggleMerchant()">▶ SAVAŞA DÖN (B)</button>
+        </div>
+    </div>
+
+    <!-- OYUN SONU EKRANI -->
+    <div id="gameover-screen" class="overlay-screen" style="display: none;">
+        <h1 class="mc-title" id="gameover-title" style="color: #ff4444;">ÖLDÜN!</h1>
+        <p class="mc-subtitle" id="gameover-desc">Gece yaratıkları savunmanı aştı...</p>
+        <div class="mc-panel" style="margin-bottom: 20px; min-width: 280px;">
+            <div>BÖLÜM: <span id="final-wave" style="color:#ffaa00;">1 / 30</span></div>
+            <div style="margin-top:8px;">YENİLEN YARATIK: <span id="final-kills" style="color:#55ff55;">0</span></div>
+            <div style="margin-top:8px;">TOPLAM SKOR: <span id="final-score" style="color:#55ffff;">0</span></div>
+        </div>
+        <div>
+            <button class="mc-btn emerald" onclick="startGame(currentLevel)">🔄 BÖLÜMÜ TEKRARLA</button>
+            <button class="mc-btn" onclick="quitToMenu()">🏠 ANA MENÜ</button>
+        </div>
+    </div>
+</div>
+
+<script>
+/**
+ * MINECRAFT: GECE NÖBETİ (30 BÖLÜM & ZÜMRÜT ORMAN ARKA PLANI)
+ * - Bölüm 1-10: Zümrüt Orman (Kullanıcının paylaştığı zümrüt orman & turkuaz dere illüstrasyonu)
+ * - Bölüm 11-20: Dondurucu Buzul (Yeni arka plan görseli için hazır slot)
+ * - Bölüm 21-30: Kızıl Nether Kalesi (Yeni arka plan görseli için hazır slot)
+ */
+
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+
+// Çoklu Dil Sözlüğü (Türkçe / English)
+let currentLang = 'tr';
+const I18N = {
+    tr: {
+        gameTitleSub: 'GECE NÖBETİ',
+        startDesc: '30 Bölümlük destansı savunma! Zümrüt Orman\'dan Dondurucu Buzul\'a ve Kızıl Nether\'e kadar üssünü koru, ganimetlerini zümrüte çevir ve güçlen.',
+        startBtn: '▶ NÖBETE BAŞLA',
+        selectLevelBtn: '🗺️ BÖLÜM SEÇ (1-30)',
+        settingsBtn: '⚙️ AYARLAR',
+        pausedTitle: 'OYUN DURAKLATILDI',
+        soundOn: '🔊 SES: AÇIK',
+        soundOff: '🔇 SES: KAPALI',
+        quitBtn: '🚪 OYUNDAN ÇIK',
+        resumeBtn: '▶ DEVAM ET',
+        settingsTitle: '⚙️ AYARLAR',
+        sensLabel: 'HASSASİYET',
+        sensHint: 'Yön tuşuna bas veya çubuğu sağa/sola sürükle',
+        resLabel: 'ÇÖZÜNÜRLÜK',
+        langLabel: 'DİL / LANGUAGE',
+        levelSelectSettingLabel: 'BÖLÜM SEÇİMİ (30 BÖLÜM / 3 TEMA)',
+        openLevelSelectBtn: '🗺️ BÖLÜM SEÇME EKRANINI AÇ (1 - 30)',
+        backBtn: '✔ TAMAM / GERİ',
+        levelSelectTitle: '🗺️ BÖLÜM SEÇİMİ (1 - 30)',
+        levelSelectSub: 'Her 10 bölümde yeni bir biyom teması açılır. İstediğin bölümü seçip başlayabilirsin!',
+        closeBtn: '✖ KAPAT',
+        shopBtn: 'TÜCCAR (B)',
+        levelWord: 'BÖLÜM',
+        enemiesWord: 'Düşman',
+        cabinWord: 'KULÜBE',
+        emeraldWord: 'ZÜMRÜT',
+        themeForest: '🌲 ZÜMRÜT ORMAN (1-10)',
+        themeIce: '❄️ DONDURUCU BUZUL (11-20)',
+        themeNether: '🔥 KIZIL NETHER (21-30)'
+    },
+    en: {
+        gameTitleSub: 'NIGHT WATCH',
+        startDesc: '30-Level epic defense! Defend your cabin from Emerald Forest to Freezing Glacier and Crimson Nether, sell loot for emeralds, and upgrade your base.',
+        startBtn: '▶ START WATCH',
+        selectLevelBtn: '🗺️ SELECT LEVEL (1-30)',
+        settingsBtn: '⚙️ SETTINGS',
+        pausedTitle: 'GAME PAUSED',
+        soundOn: '🔊 SOUND: ON',
+        soundOff: '🔇 SOUND: OFF',
+        quitBtn: '🚪 QUIT GAME',
+        resumeBtn: '▶ RESUME',
+        settingsTitle: '⚙️ SETTINGS',
+        sensLabel: 'SENSITIVITY',
+        sensHint: 'Use directional arrows or drag bar left/right',
+        resLabel: 'RESOLUTION',
+        langLabel: 'LANGUAGE / DİL',
+        levelSelectSettingLabel: 'LEVEL SELECT (30 LEVELS / 3 THEMES)',
+        openLevelSelectBtn: '🗺️ OPEN LEVEL SELECT SCREEN (1 - 30)',
+        backBtn: '✔ DONE / BACK',
+        levelSelectTitle: '🗺️ LEVEL SELECT (1 - 30)',
+        levelSelectSub: 'A new biome theme unlocks every 10 levels. Pick any level to jump right in!',
+        closeBtn: '✖ CLOSE',
+        shopBtn: 'MERCHANT (B)',
+        levelWord: 'LEVEL',
+        enemiesWord: 'Enemies',
+        cabinWord: 'CABIN',
+        emeraldWord: 'EMERALDS',
+        themeForest: '🌲 EMERALD FOREST (1-10)',
+        themeIce: '❄️ FREEZING GLACIER (11-20)',
+        themeNether: '🔥 CRIMSON NETHER (21-30)'
+    }
+};
+
+function setLanguage(lang) {
+    currentLang = lang;
+    document.getElementById('lang-tr-btn').classList.toggle('selected', lang === 'tr');
+    document.getElementById('lang-en-btn').classList.toggle('selected', lang === 'en');
+
+    document.querySelectorAll('[data-i18n]').forEach(el => {
+        const key = el.getAttribute('data-i18n');
+        if (I18N[lang][key]) {
+            el.textContent = I18N[lang][key];
+        }
+    });
+    updateSoundBtnText();
+    renderLevelSelectGrid();
+    updateTopHUD();
+}
+
+// Ses Motoru
+let soundEnabled = true;
+const AudioEngine = {
+    ctx: null,
+    init() {
+        if (!this.ctx) {
+            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
+        }
+        if (this.ctx.state === 'suspended') {
+            this.ctx.resume();
+        }
+    },
+    playTone(freq, type, duration, vol = 0.14, slideTo = null) {
+        if (!soundEnabled || !this.ctx) return;
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+        if (slideTo) {
+            osc.frequency.exponentialRampToValueAtTime(slideTo, this.ctx.currentTime + duration);
+        }
+        gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start();
+        osc.stop(this.ctx.currentTime + duration);
+    },
+    swordSwing() { this.playTone(320, 'triangle', 0.14, 0.18, 90); },
+    hitEnemy() { this.playTone(160, 'square', 0.1, 0.15, 60); },
+    playerHurt() { this.playTone(140, 'sawtooth', 0.22, 0.24, 45); },
+    cabinHurt() {
+        // Tok ahşap / duvar darbe sesi (oyuncu hasarından farklı)
+        this.playTone(115, 'square', 0.12, 0.22, 52);
+        setTimeout(() => this.playTone(88, 'triangle', 0.16, 0.2, 38), 45);
+    },
+    eatBread() {
+        this.playTone(380, 'square', 0.08, 0.12, 480);
+        setTimeout(() => this.playTone(440, 'square', 0.09, 0.12, 540), 90);
+    },
+    placeWood() { this.playTone(210, 'triangle', 0.12, 0.18, 130); },
+    bowShoot() { this.playTone(520, 'triangle', 0.15, 0.12, 180); },
+    emeraldGain() { this.playTone(680, 'sine', 0.14, 0.16, 980); },
+    creeperHiss() {
+        if (!soundEnabled || !this.ctx) return;
+        const bufferSize = this.ctx.sampleRate * 0.5;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.value = 2800;
+        const gain = this.ctx.createGain();
+        gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.01, this.ctx.currentTime + 0.5);
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(this.ctx.destination);
+        noise.start();
+    },
+    explosion() { this.playTone(95, 'sawtooth', 0.45, 0.34, 22); }
+};
+
+function toggleSound() {
+    soundEnabled = !soundEnabled;
+    updateSoundBtnText();
+}
+
+function updateSoundBtnText() {
+    const btn = document.getElementById('sound-toggle-btn');
+    if (btn) {
+        btn.textContent = soundEnabled ? I18N[currentLang].soundOn : I18N[currentLang].soundOff;
+    }
+}
+
+// Sözsüz, Kendine Has Melodik Arka Plan Müziği Motoru (Web Audio API)
+const MusicEngine = {
+    enabled: true,
+    volume: 0.25,
+    masterGain: null,
+    timerId: null,
+    step: 0,
+    currentTheme: 'forest',
+    // Her biyoma özel özgün sözsüz şarkılar (melodi, bas, dalga tipleri ve tempo)
+    tracks: {
+        forest: {
+            tempo: 460,
+            melodyWave: 'sine',
+            harmWave: 'triangle',
+            bassWave: 'triangle',
+            // Re Minör / Dorian - huzurlu ve gizemli orman gecesi
+            melody: [
+                293.66, 0, 349.23, 440.00, 392.00, 0, 329.63, 293.66,
+                261.63, 0, 329.63, 392.00, 349.23, 0, 293.66, 0,
+                440.00, 0, 523.25, 493.88, 440.00, 392.00, 349.23, 0,
+                329.63, 0, 349.23, 392.00, 293.66, 0, 0, 0
+            ],
+            bass: [
+                146.83, 0, 0, 0, 146.83, 0, 0, 0,
+                130.81, 0, 0, 0, 130.81, 0, 0, 0,
+                116.54, 0, 0, 0, 116.54, 0, 0, 0,
+                110.00, 0, 0, 0, 146.83, 0, 0, 0
+            ]
+        },
+        ice: {
+            tempo: 520,
+            melodyWave: 'triangle',
+            harmWave: 'sine',
+            bassWave: 'triangle',
+            // Do# Minör / Gizemli Buzul Mağarası - daha yavaş, derin ve yankılı
+            melody: [
+                554.37, 0, 0, 659.25, 622.25, 0, 493.88, 0,
+                440.00, 0, 493.88, 0, 554.37, 0, 0, 0,
+                739.99, 0, 659.25, 0, 622.25, 554.37, 493.88, 0,
+                440.00, 0, 415.30, 0, 329.63, 0, 0, 0
+            ],
+            bass: [
+                138.59, 0, 0, 0, 110.00, 0, 0, 0,
+                123.47, 0, 0, 0, 138.59, 0, 0, 0,
+                92.50, 0, 0, 0, 110.00, 0, 0, 0,
+                123.47, 0, 0, 0, 138.59, 0, 0, 0
+            ]
+        },
+        nether: {
+            tempo: 360,
+            melodyWave: 'sawtooth',
+            harmWave: 'square',
+            bassWave: 'sawtooth',
+            // Phrygian / Kızıl Nether - gerilimli, derin ve tempolu
+            melody: [
+                220.00, 0, 233.08, 220.00, 277.18, 0, 233.08, 220.00,
+                196.00, 0, 220.00, 233.08, 220.00, 0, 164.81, 0,
+                293.66, 0, 277.18, 233.08, 220.00, 0, 196.00, 0,
+                233.08, 220.00, 196.00, 174.61, 164.81, 0, 0, 0
+            ],
+            bass: [
+                110.00, 0, 110.00, 0, 116.54, 0, 110.00, 0,
+                98.00, 0, 98.00, 0, 110.00, 0, 82.41, 0,
+                116.54, 0, 116.54, 0, 110.00, 0, 98.00, 0,
+                87.31, 0, 82.41, 0, 82.41, 0, 0, 0
+            ]
+        }
+    },
+    ensureGain() {
+        AudioEngine.init();
+        if (!AudioEngine.ctx) return false;
+        if (!this.masterGain) {
+            this.masterGain = AudioEngine.ctx.createGain();
+            this.masterGain.gain.value = this.enabled ? this.volume * 0.28 : 0;
+            this.masterGain.connect(AudioEngine.ctx.destination);
+        }
+        return true;
+    },
+    playNote(freq, duration, type, gainLevel) {
+        if (!this.enabled || this.volume <= 0 || !freq || !this.ensureGain()) return;
+        const ctx = AudioEngine.ctx;
+        const osc = ctx.createOscillator();
+        const env = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+
+        env.gain.setValueAtTime(0.0001, ctx.currentTime);
+        env.gain.linearRampToValueAtTime(gainLevel, ctx.currentTime + 0.04);
+        env.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+
+        osc.connect(env);
+        env.connect(this.masterGain);
+        osc.start();
+        osc.stop(ctx.currentTime + duration + 0.05);
+    },
+    setTheme(theme) {
+        if (!this.tracks[theme]) return;
+        if (this.currentTheme === theme && this.timerId) return;
+        this.currentTheme = theme;
+        this.step = 0;
+        if (this.timerId) {
+            clearInterval(this.timerId);
+            this.timerId = null;
+            this.start();
+        }
+    },
+    start() {
+        if (this.timerId) return;
+        this.ensureGain();
+        const track = this.tracks[this.currentTheme] || this.tracks.forest;
+        this.timerId = setInterval(() => {
+            if (!this.enabled || this.volume <= 0 || !AudioEngine.ctx || AudioEngine.ctx.state !== 'running') return;
+            const i = this.step % track.melody.length;
+            const mNote = track.melody[i];
+            const bNote = track.bass[i];
+            const isNether = this.currentTheme === 'nether';
+            if (mNote) {
+                this.playNote(mNote, isNether ? 0.55 : 0.95, track.melodyWave, isNether ? 0.16 : 0.42);
+                this.playNote(mNote * 2, isNether ? 0.25 : 0.45, track.harmWave, isNether ? 0.03 : 0.07);
+            }
+            if (bNote) {
+                this.playNote(bNote, isNether ? 0.8 : 1.8, track.bassWave, isNether ? 0.12 : 0.28);
+            }
+            this.step++;
+        }, track.tempo);
+    },
+    updateGain() {
+        if (this.masterGain && AudioEngine.ctx) {
+            this.masterGain.gain.setTargetAtTime(
+                this.enabled ? this.volume * 0.28 : 0,
+                AudioEngine.ctx.currentTime,
+                0.05
+            );
+        }
+    }
+};
+
+function toggleMusic() {
+    MusicEngine.enabled = !MusicEngine.enabled;
+    const btn = document.getElementById('music-toggle-btn');
+    if (btn) {
+        btn.textContent = MusicEngine.enabled ? '🔊 AÇIK' : '🔇 KAPALI';
+        btn.classList.toggle('selected', MusicEngine.enabled);
+    }
+    if (MusicEngine.enabled) {
+        MusicEngine.ensureGain();
+        MusicEngine.start();
+    }
+    MusicEngine.updateGain();
+}
+
+function setMusicVolume(val) {
+    const pct = Math.max(0, Math.min(100, Number(val)));
+    MusicEngine.volume = pct / 100;
+    const label = document.getElementById('music-vol-display');
+    if (label) label.textContent = `%${pct}`;
+    MusicEngine.ensureGain();
+    MusicEngine.start();
+    MusicEngine.updateGain();
+}
+
+// Hassasiyet Ayarı (0.01 - 10.00) & Yön Tuşu Kontrolü
+let sensitivity = 1.00;
+function setSensitivity(val) {
+    sensitivity = Math.max(0.01, Math.min(10.00, Number(val)));
+    document.getElementById('sens-value-display').textContent = sensitivity.toFixed(2);
+    const pct = ((sensitivity - 0.01) / (10.00 - 0.01)) * 100;
+    document.getElementById('sens-fill').style.width = pct + '%';
+    document.getElementById('sens-thumb').style.left = pct + '%';
+}
+
+function initSensitivityControls() {
+    const track = document.getElementById('sens-track');
+    const leftBtn = document.getElementById('sens-left-btn');
+    const rightBtn = document.getElementById('sens-right-btn');
+
+    leftBtn.addEventListener('click', () => {
+        const step = sensitivity <= 0.2 ? 0.01 : 0.25;
+        setSensitivity((sensitivity - step).toFixed(2));
+    });
+
+    rightBtn.addEventListener('click', () => {
+        const step = sensitivity < 0.2 ? 0.01 : 0.25;
+        setSensitivity((sensitivity + step).toFixed(2));
+    });
+
+    let dragging = false;
+    function updateFromClientX(clientX) {
+        const rect = track.getBoundingClientRect();
+        const ratio = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+        const val = 0.01 + ratio * (10.00 - 0.01);
+        setSensitivity(val.toFixed(2));
+    }
+
+    track.addEventListener('mousedown', (e) => {
+        dragging = true;
+        updateFromClientX(e.clientX);
+    });
+    window.addEventListener('mousemove', (e) => {
+        if (dragging) updateFromClientX(e.clientX);
+    });
+    window.addEventListener('mouseup', () => { dragging = false; });
+
+    track.addEventListener('touchstart', (e) => {
+        dragging = true;
+        updateFromClientX(e.touches[0].clientX);
+    }, { passive: true });
+    track.addEventListener('touchmove', (e) => {
+        if (dragging) updateFromClientX(e.touches[0].clientX);
+    }, { passive: true });
+    track.addEventListener('touchend', () => { dragging = false; });
+
+    setSensitivity(1.00);
+}
+
+// Çözünürlük Ayarı
+let renderResW = 1280;
+let renderResH = 820;
+function setResolution(w, h, btnEl) {
+    renderResW = w;
+    renderResH = h;
+    document.getElementById('res-current-label').textContent = `${w}x${h}`;
+    document.querySelectorAll('#res-options .pill-btn').forEach(b => b.classList.remove('selected'));
+    if (btnEl) btnEl.classList.add('selected');
+    resizeCanvas();
+}
+
+// Dünya ve Sahne Sabitleri
+const WORLD_W = 1280;
+const WORLD_H = 820;
+
+const CABIN = { x: WORLD_W / 2 - 90, y: 225, w: 180, h: 130, maxHp: 100, hp: 100 };
+const CAMPFIRE = { x: WORLD_W / 2 + 135, y: 465, radius: 18 };
+const FARM_AREA = { x: WORLD_W / 2 - 235, y: 410, cols: 4, rows: 3, tileSize: 28 };
+
+// Oyun Durumu
+let gameState = 'START'; // START, PLAYING, PAUSED, SHOP, GAMEOVER
+let previousStateBeforeModal = 'START';
+let currentLevel = 1;
+const MAX_LEVELS = 30;
+let score = 0;
+let kills = 0;
+let waveTimer = 0;
+let waveDuration = 32;
+let spawnCooldown = 0;
+let screenShake = 0;
+let lastTime = 0;
+let campfireHealTimer = 0;
+let turretCooldown = 0;
+let collectingLootPhase = false;
+let levelKills = 0;
+let levelLootCollected = 0;
+let levelEmeraldsEarned = 0;
+
+// Envanter, Geliştirmeler ve Oyun Varlık Dizileri
+const inventory = {
+    emeralds: 0,
+    wheat: 0,
+    flesh: 0,
+    bone: 0,
+    gunpowder: 0,
+    oakLoot: 0
+};
+
+const upgrades = {
+    swordTier: 0,
+    fenceTier: 0,
+    armorTier: 0,
+    turrets: 0
+};
+
+const keys = {};
+const mouse = { x: WORLD_W / 2, y: WORLD_H / 2 };
+const keyBindings = { up: 'KeyW', down: 'KeyS', left: 'KeyA', right: 'KeyD' };
+let listeningAction = null;
+let controlMode = 'analog_classic';
+const analogVector = { active: false, x: 0, y: 0, touchId: null };
+
+let fences = [];
+let crops = [];
+let trees = [];
+let stars = [];
+let enemies = [];
+let arrows = [];
+let turretArrows = [];
+let particles = [];
+let smokeParticles = [];
+let drops = [];
+
+function getThemeForLevel(lvl) {
+    if (lvl <= 10) return 'forest';
+    if (lvl <= 20) return 'ice';
+    return 'nether';
+}
+
+// Oyuncu, Envanter, Geliştirme ve Kontrol Durumları
+const SWORD_TIERS = [
+    { name: 'Taş Kılıç', dmg: 8, cost: 0, color: '#a8a29e' },
+    { name: 'Demir Kılıç', dmg: 14, cost: 8, color: '#e2e8f0' },
+    { name: 'Elmas Kılıç', dmg: 22, cost: 18, color: '#38bdf8' },
+    { name: 'Netherite Kılıç', dmg: 34, cost: 35, color: '#78716c' }
+];
+
+const FENCE_TIERS = [
+    { name: 'Meşe Çit', hp: 50, cost: 0, color: '#9c7a46', border: '#5c3a1e' },
+    { name: 'Kırıktaş Duvar', hp: 100, cost: 10, color: '#6b7280', border: '#374151' },
+    { name: 'Demir Parmaklık', hp: 180, cost: 22, color: '#cbd5e1', border: '#475569' },
+    { name: 'Obsidyen Sur', hp: 300, cost: 40, color: '#3b0764', border: '#1e1b4b' }
+];
+
+const player = {
+    x: WORLD_W / 2,
+    y: 420,
+    radius: 14,
+    baseSpeed: 215,
+    hp: 20,
+    maxHp: 20,
+    bread: 3,
+    xp: 0,
+    angle: 0,
+    walkCycle: 0,
+    swingTimer: 0,
+    swingDuration: 0.22,
+    invulnTimer: 0,
+    hurtFlashTimer: 0,
+    selectedSlot: 0
+};
+
+// Kostüm / Karakter Görünümleri (Görseldeki Alex, Steve, Kai, Efe, Ari)
+const SKINS = {
+    alex: {
+        name: 'ALEX',
+        skin: '#f5d0a9', hair: '#ea580c', hairHighlight: '#f97316', braid: '#c2410c',
+        shirt: '#65a30d', shirtLight: '#84cc16', pants: '#4a3525', boots: '#292524',
+        eye: '#15803d', mouth: '#d97706', belt: '#4a3525', hasBraid: true
+    },
+    steve: {
+        name: 'STEVE',
+        skin: '#b07d62', hair: '#422006', hairHighlight: '#5c3118', braid: null,
+        shirt: '#06b6d4', shirtLight: '#22d3ee', pants: '#3730a3', boots: '#52525b',
+        eye: '#312e81', mouth: '#451a03', belt: '#3730a3', hasBraid: false
+    },
+    kai: {
+        name: 'KAI',
+        skin: '#e0a96d', hair: '#fde68a', hairHighlight: '#fef08a', braid: null,
+        shirt: '#3b0764', shirtLight: '#581c87', pants: '#0f172a', boots: '#dc2626',
+        eye: '#1e293b', mouth: '#9a3412', belt: '#7e22ce', hasBraid: false
+    },
+    efe: {
+        name: 'EFE',
+        skin: '#9c6644', hair: '#9333ea', hairHighlight: '#a855f7', braid: null,
+        shirt: '#94a3b8', shirtLight: '#cbd5e1', pants: '#3b0764', boots: '#facc15',
+        eye: '#0f172a', mouth: '#451a03', belt: '#facc15', hasBraid: false
+    },
+    ari: {
+        name: 'ARI',
+        skin: '#d99e73', hair: '#c2410c', hairHighlight: '#ea580c', braid: '#9a3412',
+        shirt: '#eab308', shirtLight: '#facc15', pants: '#115e59', boots: '#0f172a',
+        eye: '#1c1917', mouth: '#92400e', belt: '#115e59', hasBraid: true
+    }
+};
+let currentSkin = 'steve';
+
+function setSkin(skinId, btnEl) {
+    if (!SKINS[skinId]) return;
+    currentSkin = skinId;
+    const label = document.getElementById('skin-current-label');
+    if (label) label.textContent = SKINS[skinId].name;
+    document.querySelectorAll('#skin-options .pill-btn').forEach(b => b.classList.remove('selected'));
+    if (btnEl) btnEl.classList.add('selected');
+}
+
+function getFenceRepairCost(fence) {
+    if (fence.hp >= fence.maxHp) return 0;
+    if (fence.hp <= 0) return 4;
+    const ratio = fence.hp / fence.maxHp;
+    if (ratio > 0.65) return 1;
+    if (ratio > 0.30) return 2;
+    return 3;
+}
+
+function getTotalFenceRepairCost() {
+    let total = 0;
+    for (const f of fences) {
+        total += getFenceRepairCost(f);
+    }
+    return total;
+}
+
+function repairSingleFenceStep() {
+    let target = null;
+    let lowestRatio = 2;
+    for (const f of fences) {
+        if (f.hp < f.maxHp) {
+            const r = f.hp / f.maxHp;
+            if (r < lowestRatio) {
+                lowestRatio = r;
+                target = f;
+            }
+        }
+    }
+    if (!target) return;
+    const cost = getFenceRepairCost(target);
+    if (inventory.emeralds < cost) {
+        showToast('Yetersiz Zümrüt!');
+        return;
+    }
+    inventory.emeralds -= cost;
+    target.hp = target.maxHp;
+    AudioEngine.placeWood();
+    showToast(`1 Çit onarıldı (-${cost} 💎)`);
+    renderShopUI();
+    updateTopHUD();
+}
+
+function repairAllFences() {
+    const totalCost = getTotalFenceRepairCost();
+    if (totalCost <= 0) return;
+    if (inventory.emeralds < totalCost) {
+        showToast('Tüm çitler için zümrüt yetersiz!');
+        return;
+    }
+    inventory.emeralds -= totalCost;
+    for (const f of fences) {
+        f.hp = f.maxHp;
+    }
+    AudioEngine.placeWood();
+    showToast(`Tüm çitler onarıldı (-${totalCost} 💎)`);
+    renderShopUI();
+    updateTopHUD();
+}
+
+function selectSlot(idx) {
+    player.selectedSlot = idx;
+    document.querySelectorAll('.hotbar-slot').forEach((el, i) => {
+        el.classList.toggle('active', i === idx);
+    });
+    if (idx === 1) eatBread();
+}
+
+function updateHotbarUI() {
+    const breadEl = document.getElementById('bread-count');
+    if (breadEl) breadEl.textContent = player.bread;
+    const woodEl = document.getElementById('wood-count');
+    if (woodEl) woodEl.textContent = fences.filter(f => f.hp > 0).length;
+    const xpFill = document.getElementById('xp-fill');
+    if (xpFill) xpFill.style.width = ((player.xp % 100)) + '%';
+}
+
+let toastTimer = null;
+function showToast(msg) {
+    const el = document.getElementById('toast-msg');
+    if (!el) return;
+    el.textContent = msg;
+    el.style.position = 'absolute';
+    el.style.top = '78px';
+    el.style.left = '50%';
+    el.style.transform = 'translateX(-50%)';
+    el.style.background = 'rgba(15, 23, 42, 0.9)';
+    el.style.border = '2px solid #facc15';
+    el.style.color = '#fef08a';
+    el.style.padding = '7px 14px';
+    el.style.fontSize = '10px';
+    el.style.zIndex = '40';
+    el.style.display = 'block';
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { el.style.display = 'none'; }, 2200);
+}
+
+const hudCache = { wave: '', theme: '', enemies: -1, emeralds: -1, cabin: -1, buff: '' };
+function updateTopHUD() {
+    const t = I18N[currentLang];
+    const theme = getThemeForLevel(currentLevel);
+    const waveText = `${t.levelWord} ${currentLevel} / ${MAX_LEVELS}`;
+    if (hudCache.wave !== waveText) {
+        hudCache.wave = waveText;
+        document.getElementById('wave-display').textContent = waveText;
+    }
+
+    const themeNames = {
+        forest: currentLang === 'tr' ? '🌲 ZÜMRÜT ORMAN' : '🌲 EMERALD FOREST',
+        ice: currentLang === 'tr' ? '❄️ DONDURUCU BUZUL' : '❄️ FREEZING GLACIER',
+        nether: currentLang === 'tr' ? '🔥 KIZIL NETHER' : '🔥 CRIMSON NETHER'
+    };
+    const themeText = themeNames[theme];
+    if (hudCache.theme !== themeText) {
+        hudCache.theme = themeText;
+        const badge = document.getElementById('theme-badge');
+        badge.textContent = themeText;
+        badge.style.borderColor = theme === 'forest' ? '#2ecc71' : (theme === 'ice' ? '#38bdf8' : '#f87171');
+        badge.style.color = theme === 'forest' ? '#7dffb3' : (theme === 'ice' ? '#bae6fd' : '#fecaca');
+    }
+
+    if (hudCache.enemies !== enemies.length) {
+        hudCache.enemies = enemies.length;
+        document.getElementById('enemies-left').textContent = `${t.enemiesWord}: ${enemies.length}`;
+    }
+
+    const pct = Math.min(100, (waveTimer / waveDuration) * 100);
+    document.getElementById('night-progress').style.width = pct + '%';
+
+    if (hudCache.emeralds !== inventory.emeralds) {
+        hudCache.emeralds = inventory.emeralds;
+        document.getElementById('emerald-display').textContent = inventory.emeralds;
+    }
+
+    const cabinPct = Math.max(0, Math.ceil((CABIN.hp / CABIN.maxHp) * 100));
+    if (hudCache.cabin !== cabinPct) {
+        hudCache.cabin = cabinPct;
+        document.getElementById('cabin-hp-display').textContent = `%${cabinPct}`;
+    }
+
+    const nearCamp = Math.hypot(player.x - CAMPFIRE.x, player.y - CAMPFIRE.y) < 115;
+    const buffStr = nearCamp ? (currentLang === 'tr' ? '🔥 KAMP ATEŞİ: +CAN' : '🔥 CAMPFIRE: +HEAL') : '';
+    if (hudCache.buff !== buffStr) {
+        hudCache.buff = buffStr;
+        document.getElementById('campfire-buff').textContent = buffStr;
+    }
+}
+
+function setControlMode(mode, btnEl) {
+    controlMode = mode;
+    const dpad = document.getElementById('dpad-pad');
+    const analog = document.getElementById('analog-zone');
+    const label = document.getElementById('control-mode-label');
+
+    document.querySelectorAll('#control-mode-options .pill-btn').forEach(b => b.classList.remove('selected'));
+    if (btnEl) {
+        btnEl.classList.add('selected');
+    } else {
+        const autoBtn = document.querySelector(`#control-mode-options .pill-btn[data-mode="${mode}"]`);
+        if (autoBtn) autoBtn.classList.add('selected');
+    }
+
+    if (mode === 'dpad') {
+        dpad.style.display = 'grid';
+        analog.style.display = 'none';
+        if (label) label.textContent = '4 YÖN TUŞU';
+    } else if (mode === 'analog_classic' || mode === 'analog_dynamic') {
+        dpad.style.display = 'none';
+        analog.style.display = 'block';
+        if (label) label.textContent = mode === 'analog_classic' ? 'KLASİK ANALOG' : 'DİNAMİK ANALOG';
+    } else {
+        dpad.style.display = 'none';
+        analog.style.display = 'none';
+        if (label) label.textContent = 'SADECE KLAVYE';
+    }
+}
+
+function initAnalogControls() {
+    const zone = document.getElementById('analog-zone');
+    const stick = document.getElementById('analog-stick');
+    if (!zone || !stick) return;
+
+    const maxDist = 42;
+    let originX = 0;
+    let originY = 0;
+
+    function resetStick() {
+        analogVector.active = false;
+        analogVector.x = 0;
+        analogVector.y = 0;
+        analogVector.touchId = null;
+        stick.style.transform = 'translate(-50%, -50%)';
+    }
+
+    function updateStick(clientX, clientY) {
+        const dx = clientX - originX;
+        const dy = clientY - originY;
+        const dist = Math.hypot(dx, dy);
+        const clamped = Math.min(maxDist, dist);
+        const ang = Math.atan2(dy, dx);
+        const sx = Math.cos(ang) * clamped;
+        const sy = Math.sin(ang) * clamped;
+
+        stick.style.transform = `translate(calc(-50% + ${sx}px), calc(-50% + ${sy}px))`;
+        analogVector.active = dist > 4;
+        analogVector.x = dist > 4 ? (sx / maxDist) : 0;
+        analogVector.y = dist > 4 ? (sy / maxDist) : 0;
+    }
+
+    zone.addEventListener('touchstart', (e) => {
+        e.preventDefault();
+        if (analogVector.touchId !== null) return;
+        const t = e.changedTouches[0];
+        analogVector.touchId = t.identifier;
+        const rect = zone.getBoundingClientRect();
+        if (controlMode === 'analog_dynamic') {
+            originX = t.clientX;
+            originY = t.clientY;
+        } else {
+            originX = rect.left + rect.width / 2;
+            originY = rect.top + rect.height / 2;
+        }
+        updateStick(t.clientX, t.clientY);
+    }, { passive: false });
+
+    window.addEventListener('touchmove', (e) => {
+        if (analogVector.touchId === null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            const t = e.changedTouches[i];
+            if (t.identifier === analogVector.touchId) {
+                updateStick(t.clientX, t.clientY);
+                break;
+            }
+        }
+    }, { passive: true });
+
+    window.addEventListener('touchend', (e) => {
+        if (analogVector.touchId === null) return;
+        for (let i = 0; i < e.changedTouches.length; i++) {
+            if (e.changedTouches[i].identifier === analogVector.touchId) {
+                resetStick();
+                break;
+            }
+        }
+    });
+
+    let mouseDragging = false;
+    zone.addEventListener('mousedown', (e) => {
+        e.preventDefault();
+        mouseDragging = true;
+        const rect = zone.getBoundingClientRect();
+        if (controlMode === 'analog_dynamic') {
+            originX = e.clientX;
+            originY = e.clientY;
+        } else {
+            originX = rect.left + rect.width / 2;
+            originY = rect.top + rect.height / 2;
+        }
+        updateStick(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mousemove', (e) => {
+        if (mouseDragging) updateStick(e.clientX, e.clientY);
+    });
+
+    window.addEventListener('mouseup', () => {
+        if (mouseDragging) {
+            mouseDragging = false;
+            resetStick();
+        }
+    });
+}
+
+function formatKeyLabel(code) {
+    if (!code) return '?';
+    if (code.startsWith('Key')) return code.slice(3);
+    if (code.startsWith('Arrow')) return code.slice(5).toUpperCase();
+    return code;
+}
+
+function updateKeybindUI() {
+    ['up', 'down', 'left', 'right'].forEach(dir => {
+        const btn = document.getElementById(`bind-${dir}`);
+        if (!btn) return;
+        btn.classList.toggle('listening', listeningAction === dir);
+        const span = btn.querySelector('span:last-child');
+        if (span) {
+            span.textContent = listeningAction === dir ? 'TUŞA BAS...' : formatKeyLabel(keyBindings[dir]);
+        }
+    });
+}
+
+function startRebind(dir) {
+    listeningAction = dir;
+    updateKeybindUI();
+}
+
+function applyKeyPreset(preset) {
+    if (preset === 'wasd') {
+        keyBindings.up = 'KeyW';
+        keyBindings.down = 'KeyS';
+        keyBindings.left = 'KeyA';
+        keyBindings.right = 'KeyD';
+    } else {
+        keyBindings.up = 'ArrowUp';
+        keyBindings.down = 'ArrowDown';
+        keyBindings.left = 'ArrowLeft';
+        keyBindings.right = 'ArrowRight';
+    }
+    listeningAction = null;
+    updateKeybindUI();
+}
+
+// Performans İçin Statik Arka Plan Önbelleği (Offscreen Canvas)
+const bgCacheCanvas = document.createElement('canvas');
+bgCacheCanvas.width = WORLD_W;
+bgCacheCanvas.height = WORLD_H;
+const bgCacheCtx = bgCacheCanvas.getContext('2d');
+let cachedBgTheme = null;
+
+function rebuildBackgroundCache(theme) {
+    if (cachedBgTheme === theme) return;
+    cachedBgTheme = theme;
+    const bctx = bgCacheCtx;
+
+    // 1. Katmanlı Gece Gökyüzü ve Ufuk Işıltısı
+    const skyGrad = bctx.createLinearGradient(0, 0, 0, 175);
+    if (theme === 'forest') {
+        skyGrad.addColorStop(0, '#040711');
+        skyGrad.addColorStop(0.6, '#0b192c');
+        skyGrad.addColorStop(1, '#163042');
+    } else if (theme === 'ice') {
+        skyGrad.addColorStop(0, '#051124');
+        skyGrad.addColorStop(0.6, '#102e4a');
+        skyGrad.addColorStop(1, '#23577a');
+    } else {
+        skyGrad.addColorStop(0, '#140303');
+        skyGrad.addColorStop(0.6, '#380808');
+        skyGrad.addColorStop(1, '#631111');
+    }
+    bctx.fillStyle = skyGrad;
+    bctx.fillRect(0, 0, WORLD_W, 175);
+
+    // Hale Efektli Piksel Ay
+    const moonX = WORLD_W - 185;
+    const moonY = 26;
+    const moonGlow = bctx.createRadialGradient(moonX + 20, moonY + 20, 10, moonX + 20, moonY + 20, 75);
+    moonGlow.addColorStop(0, theme === 'nether' ? 'rgba(248, 113, 113, 0.35)' : 'rgba(254, 249, 195, 0.32)');
+    moonGlow.addColorStop(1, 'rgba(0,0,0,0)');
+    bctx.fillStyle = moonGlow;
+    bctx.fillRect(moonX - 55, moonY - 55, 150, 150);
+
+    bctx.fillStyle = theme === 'nether' ? '#fca5a5' : '#fef9c3';
+    bctx.fillRect(moonX, moonY, 40, 40);
+    bctx.fillStyle = 'rgba(0,0,0,0.14)';
+    bctx.fillRect(moonX + 8, moonY + 8, 10, 10);
+    bctx.fillRect(moonX + 24, moonY + 22, 8, 8);
+
+    // Arka Plan Dağ / Orman Silüeti
+    bctx.fillStyle = theme === 'forest' ? '#0d2218' : (theme === 'ice' ? '#1e3a5f' : '#260707');
+    for (let mx = 0; mx < WORLD_W; mx += 160) {
+        bctx.beginPath();
+        bctx.moveTo(mx, 170);
+        bctx.lineTo(mx + 80, 122 + ((mx * 7) % 24));
+        bctx.lineTo(mx + 160, 170);
+        bctx.closePath();
+        bctx.fill();
+    }
+
+    // 2. Zemin Dokusu ve Piksel Çim Detayları
+    bctx.fillStyle = theme === 'forest' ? '#234720' : (theme === 'ice' ? '#cbd5e1' : '#3b1010');
+    bctx.fillRect(0, 165, WORLD_W, WORLD_H - 165);
+
+    const altTileColor = theme === 'forest' ? '#1c3b19' : (theme === 'ice' ? '#94a3b8' : '#290909');
+    const speckColor = theme === 'forest' ? '#2e5c29' : (theme === 'ice' ? '#e2e8f0' : '#4a1414');
+    const flowerColor = theme === 'forest' ? '#facc15' : (theme === 'ice' ? '#38bdf8' : '#f97316');
+    for (let gx = 0; gx < WORLD_W; gx += 48) {
+        for (let gy = 165; gy < WORLD_H; gy += 48) {
+            if (((gx + gy) / 48) % 2 === 0) {
+                bctx.fillStyle = altTileColor;
+                bctx.fillRect(gx, gy, 48, 48);
+            }
+            bctx.fillStyle = speckColor;
+            bctx.fillRect(gx + 10, gy + 14, 4, 4);
+            bctx.fillRect(gx + 32, gy + 34, 4, 4);
+            bctx.fillRect(gx + 22, gy + 8, 3, 6);
+            if (((gx * 13 + gy * 7) % 11) === 0) {
+                bctx.fillStyle = flowerColor;
+                bctx.fillRect(gx + 16, gy + 26, 4, 4);
+            }
+        }
+    }
+
+    // Taş Kenarlı Toprak Patika & Kaldırım Taşları
+    bctx.fillStyle = theme === 'ice' ? '#475569' : '#3f2a18';
+    bctx.fillRect(WORLD_W / 2 - 48, 355, 96, WORLD_H - 355);
+    bctx.fillStyle = theme === 'ice' ? '#64748b' : '#63442a';
+    bctx.fillRect(WORLD_W / 2 - 40, 355, 80, WORLD_H - 355);
+    bctx.fillStyle = theme === 'ice' ? '#94a3b8' : '#7c5838';
+    for (let py = 365; py < WORLD_H; py += 26) {
+        bctx.fillRect(WORLD_W / 2 - 30, py, 24, 14);
+        bctx.fillRect(WORLD_W / 2 + 6, py + 10, 24, 14);
+    }
+}
+
+function buildWorld() {
+    fences = [];
+    crops = [];
+    trees = [];
+    stars = [];
+
+    const tierInfo = FENCE_TIERS[upgrades.fenceTier];
+    const fMaxHp = tierInfo.hp;
+
+    // Genişletilmiş ve merkeze hizalanmış çit savunma hattı (Tarla + Kulübe + Kamp Ateşini içine alır)
+    const leftX = 340;
+    const rightX = 940;
+    const topY = 185;
+    const botY = 585;
+    const segW = 40;
+    const segH = 36;
+
+    // Üst çit hattı
+    for (let x = leftX; x < rightX; x += segW) {
+        fences.push({ x, y: topY, w: segW, h: 16, hp: fMaxHp, maxHp: fMaxHp });
+    }
+    // Alt çit hattı (ortada kapı boşluğu bırakılır)
+    for (let x = leftX; x < rightX; x += segW) {
+        if (x >= WORLD_W / 2 - 45 && x <= WORLD_W / 2 + 25) continue;
+        fences.push({ x, y: botY, w: segW, h: 16, hp: fMaxHp, maxHp: fMaxHp });
+    }
+    // Sol ve Sağ çit hatları
+    for (let y = topY + 16; y < botY; y += segH) {
+        fences.push({ x: leftX, y, w: 16, h: segH, hp: fMaxHp, maxHp: fMaxHp });
+        fences.push({ x: rightX - 16, y, w: 16, h: segH, hp: fMaxHp, maxHp: fMaxHp });
+    }
+
+    // Buğday tarlası
+    for (let r = 0; r < FARM_AREA.rows; r++) {
+        for (let c = 0; c < FARM_AREA.cols; c++) {
+            crops.push({
+                x: FARM_AREA.x + c * FARM_AREA.tileSize,
+                y: FARM_AREA.y + r * FARM_AREA.tileSize,
+                growth: 0.4 + Math.random() * 0.6
+            });
+        }
+    }
+
+    // Çevre ağaçları (çitlerin dışında)
+    const treePositions = [
+        { x: 110, y: 230 }, { x: 210, y: 340 }, { x: 135, y: 520 }, { x: 230, y: 690 },
+        { x: 1120, y: 220 }, { x: 1050, y: 380 }, { x: 1160, y: 550 }, { x: 1040, y: 710 }
+    ];
+    for (const tp of treePositions) {
+        trees.push({ x: tp.x, y: tp.y, scale: 0.9 + Math.random() * 0.3 });
+    }
+
+    for (let i = 0; i < 45; i++) {
+        stars.push({
+            x: Math.random() * WORLD_W,
+            y: Math.random() * 140,
+            size: Math.random() < 0.7 ? 2 : 3,
+            phase: Math.random() * Math.PI * 2
+        });
+    }
+}
+
+function startGame(lvl = 1) {
+    AudioEngine.init();
+    currentLevel = Math.max(1, Math.min(MAX_LEVELS, lvl));
+    MusicEngine.setTheme(getThemeForLevel(currentLevel));
+    MusicEngine.start();
+
+    // Tüm ekranları gizle
+    document.querySelectorAll('.overlay-screen').forEach(el => { el.style.display = 'none'; });
+
+    CABIN.maxHp = 100 + upgrades.armorTier * 25;
+    CABIN.hp = CABIN.maxHp;
+
+    player.x = WORLD_W / 2;
+    player.y = 420;
+    player.maxHp = 20 + upgrades.armorTier * 4;
+    player.hp = player.maxHp;
+    player.swingTimer = 0;
+    player.invulnTimer = 0;
+    player.hurtFlashTimer = 0;
+    if (player.bread < 2) player.bread = 3;
+
+    enemies = [];
+    arrows = [];
+    turretArrows = [];
+    particles = [];
+    smokeParticles = [];
+    drops = [];
+
+    waveTimer = 0;
+    waveDuration = 28 + currentLevel * 1.4;
+    spawnCooldown = 1.0;
+    collectingLootPhase = false;
+    levelKills = 0;
+    levelLootCollected = 0;
+    levelEmeraldsEarned = 0;
+
+    buildWorld();
+    updateHotbarUI();
+    updateTopHUD();
+    gameState = 'PLAYING';
+    showToast(`BÖLÜM ${currentLevel} BAŞLADI!`);
+}
+
+function togglePause() {
+    if (gameState === 'PLAYING') {
+        gameState = 'PAUSED';
+        document.getElementById('pause-screen').style.display = 'flex';
+    } else if (gameState === 'PAUSED') {
+        gameState = 'PLAYING';
+        document.getElementById('pause-screen').style.display = 'none';
+        lastTime = performance.now();
+    }
+}
+
+function quitToMenu() {
+    gameState = 'START';
+    document.querySelectorAll('.overlay-screen').forEach(el => { el.style.display = 'none'; });
+    document.getElementById('start-screen').style.display = 'flex';
+}
+
+function openSettings() {
+    previousStateBeforeModal = gameState;
+    document.getElementById('pause-screen').style.display = 'none';
+    document.getElementById('settings-screen').style.display = 'flex';
+    updateKeybindUI();
+}
+
+function closeSettings() {
+    listeningAction = null;
+    document.getElementById('settings-screen').style.display = 'none';
+    if (previousStateBeforeModal === 'PAUSED') {
+        document.getElementById('pause-screen').style.display = 'flex';
+    }
+}
+
+function renderLevelSelectGrid() {
+    const container = document.getElementById('level-themes-container');
+    if (!container) return;
+    const t = I18N[currentLang];
+    const themes = [
+        { title: t.themeForest, start: 1, end: 10, color: '#2ecc71' },
+        { title: t.themeIce, start: 11, end: 20, color: '#38bdf8' },
+        { title: t.themeNether, start: 21, end: 30, color: '#f87171' }
+    ];
+    container.innerHTML = themes.map(th => {
+        let btns = '';
+        for (let i = th.start; i <= th.end; i++) {
+            const isBoss = i % 5 === 0;
+            const isAct = i === currentLevel;
+            btns += `<button class="level-btn ${isBoss ? 'boss' : ''} ${isAct ? 'active-lvl' : ''}" onclick="startGame(${i})">${isBoss ? '👑 ' : ''}${i}</button>`;
+        }
+        return `
+            <div class="theme-section" style="border-color:${th.color};">
+                <div class="theme-section-title" style="color:${th.color};">
+                    <span>${th.title}</span>
+                    <span>${th.start} - ${th.end}</span>
+                </div>
+                <div class="level-grid">${btns}</div>
+            </div>
+        `;
+    }).join('');
+}
+
+function openLevelSelect() {
+    renderLevelSelectGrid();
+    document.getElementById('level-select-screen').style.display = 'flex';
+}
+
+function closeLevelSelect() {
+    document.getElementById('level-select-screen').style.display = 'none';
+}
+
+function eatBread() {
+    if (gameState !== 'PLAYING') return;
+    if (player.bread <= 0) {
+        showToast('Ekmek kalmadı!');
+        return;
+    }
+    if (player.hp >= player.maxHp) {
+        showToast('Canın zaten dolu!');
+        return;
+    }
+    player.bread--;
+    player.hp = Math.min(player.maxHp, player.hp + 6);
+    AudioEngine.eatBread();
+    spawnParticles(player.x, player.y, '#fbbf24', 8);
+    updateHotbarUI();
+}
+
+function toggleMerchant() {
+    const shopEl = document.getElementById('merchant-screen');
+    if (gameState === 'PLAYING') {
+        gameState = 'SHOP';
+        renderShopUI();
+        shopEl.style.display = 'flex';
+    } else if (gameState === 'SHOP') {
+        gameState = 'PLAYING';
+        shopEl.style.display = 'none';
+        lastTime = performance.now();
+    }
+}
+
+function openMerchantFromLevelComplete() {
+    document.getElementById('level-complete-screen').style.display = 'none';
+    gameState = 'SHOP';
+    renderShopUI();
+    document.getElementById('merchant-screen').style.display = 'flex';
+}
+
+function sellAllLoot() {
+    let earned = 0;
+    earned += inventory.wheat * 1;
+    earned += inventory.flesh * 1;
+    earned += inventory.bone * 2;
+    earned += inventory.gunpowder * 3;
+    earned += inventory.oakLoot * 1;
+
+    if (earned <= 0) {
+        showToast('Satılacak ganimet yok!');
+        return;
+    }
+    inventory.wheat = 0;
+    inventory.flesh = 0;
+    inventory.bone = 0;
+    inventory.gunpowder = 0;
+    inventory.oakLoot = 0;
+    inventory.emeralds += earned;
+    levelEmeraldsEarned += earned;
+    AudioEngine.emeraldGain();
+    showToast(`Ganimetler satıldı: +${earned} 💎`);
+    renderShopUI();
+    updateTopHUD();
+}
+
+function buyUpgrade(type) {
+    if (type === 'sword') {
+        if (upgrades.swordTier >= SWORD_TIERS.length - 1) return;
+        const next = SWORD_TIERS[upgrades.swordTier + 1];
+        if (inventory.emeralds < next.cost) { showToast('Yetersiz Zümrüt!'); return; }
+        inventory.emeralds -= next.cost;
+        upgrades.swordTier++;
+        AudioEngine.emeraldGain();
+        showToast(`${next.name} alındı!`);
+    } else if (type === 'fence') {
+        if (upgrades.fenceTier >= FENCE_TIERS.length - 1) return;
+        const next = FENCE_TIERS[upgrades.fenceTier + 1];
+        if (inventory.emeralds < next.cost) { showToast('Yetersiz Zümrüt!'); return; }
+        inventory.emeralds -= next.cost;
+        upgrades.fenceTier++;
+        const newHp = FENCE_TIERS[upgrades.fenceTier].hp;
+        for (const f of fences) {
+            f.maxHp = newHp;
+            f.hp = newHp;
+        }
+        AudioEngine.placeWood();
+        showToast(`${FENCE_TIERS[upgrades.fenceTier].name} inşa edildi!`);
+    } else if (type === 'bread') {
+        const cost = 2;
+        if (inventory.emeralds < cost) { showToast('Yetersiz Zümrüt!'); return; }
+        inventory.emeralds -= cost;
+        player.bread += 3;
+        AudioEngine.eatBread();
+        showToast('+3 Ekmek alındı!');
+        updateHotbarUI();
+    } else if (type === 'armor') {
+        const cost = 8 + upgrades.armorTier * 6;
+        if (upgrades.armorTier >= 3 || inventory.emeralds < cost) { showToast('Yetersiz Zümrüt!'); return; }
+        inventory.emeralds -= cost;
+        upgrades.armorTier++;
+        player.maxHp = 20 + upgrades.armorTier * 4;
+        player.hp = player.maxHp;
+        AudioEngine.emeraldGain();
+        showToast('Zırh & Maksimum Can Artırıldı!');
+    } else if (type === 'turret') {
+        const cost = 15 + upgrades.turrets * 12;
+        if (upgrades.turrets >= 2 || inventory.emeralds < cost) { showToast('Yetersiz Zümrüt!'); return; }
+        inventory.emeralds -= cost;
+        upgrades.turrets++;
+        AudioEngine.placeWood();
+        showToast('Otomatik Okçu Kulesi kuruldu!');
+    }
+    renderShopUI();
+    updateTopHUD();
+}
+
+function renderShopUI() {
+    document.getElementById('shop-emeralds').textContent = inventory.emeralds;
+
+    const lootList = document.getElementById('loot-sell-list');
+    lootList.innerHTML = `
+        <span class="mc-panel" style="padding:5px 8px;">🌾 Buğday: ${inventory.wheat} (1💎)</span>
+        <span class="mc-panel" style="padding:5px 8px;">🥩 Çürük Et: ${inventory.flesh} (1💎)</span>
+        <span class="mc-panel" style="padding:5px 8px;">🦴 Kemik: ${inventory.bone} (2💎)</span>
+        <span class="mc-panel" style="padding:5px 8px;">💥 Barut: ${inventory.gunpowder} (3💎)</span>
+    `;
+
+    const damagedCount = fences.filter(f => f.hp < f.maxHp).length;
+    const totalRepairCost = getTotalFenceRepairCost();
+    let singleRepairCost = 0;
+    for (const f of fences) {
+        if (f.hp < f.maxHp) {
+            singleRepairCost = Math.max(singleRepairCost, getFenceRepairCost(f));
+        }
+    }
+
+    const nextSword = upgrades.swordTier < SWORD_TIERS.length - 1 ? SWORD_TIERS[upgrades.swordTier + 1] : null;
+    const nextFence = upgrades.fenceTier < FENCE_TIERS.length - 1 ? FENCE_TIERS[upgrades.fenceTier + 1] : null;
+    const armorCost = 8 + upgrades.armorTier * 6;
+    const turretCost = 15 + upgrades.turrets * 12;
+
+    const upgradesEl = document.getElementById('upgrades-list');
+    upgradesEl.innerHTML = `
+        <div class="settings-row" style="margin:0;">
+            <div style="color:#fbbf24; font-size:10px; margin-bottom:6px;">🪵 ÇİT ONARIMI (KADEMELİ)</div>
+            <div style="font-size:8px; color:#ccc; margin-bottom:8px;">Hasarlı Çit: ${damagedCount} adet (Az:1💎, Orta:2💎, Çok:3💎, Kırık:4💎)</div>
+            <button class="mc-btn" style="font-size:9px; padding:8px 10px; width:100%; margin:2px 0;" onclick="repairSingleFenceStep()" ${damagedCount === 0 ? 'disabled' : ''}>
+                🔨 1 ÇİT ONAR (${singleRepairCost} 💎)
+            </button>
+            <button class="mc-btn emerald" style="font-size:9px; padding:8px 10px; width:100%; margin:2px 0;" onclick="repairAllFences()" ${damagedCount === 0 ? 'disabled' : ''}>
+                🛠️ TÜMÜNÜ ONAR (${totalRepairCost} 💎)
+            </button>
+        </div>
+
+        <div class="settings-row" style="margin:0;">
+            <div style="color:#38bdf8; font-size:10px; margin-bottom:6px;">🛡️ ÇİT GELİŞTİRME</div>
+            <div style="font-size:8px; color:#ccc; margin-bottom:8px;">Mevcut: ${FENCE_TIERS[upgrades.fenceTier].name} (${FENCE_TIERS[upgrades.fenceTier].hp} HP)</div>
+            ${nextFence
+                ? `<button class="mc-btn emerald" style="font-size:9px; padding:9px 10px; width:100%; margin:0;" onclick="buyUpgrade('fence')">⬆ ${nextFence.name} (${nextFence.cost} 💎)</button>`
+                : `<div style="color:#55ff55; font-size:9px;">✔ MAKSİMUM SEVİYE</div>`
+            }
+        </div>
+
+        <div class="settings-row" style="margin:0;">
+            <div style="color:#f472b6; font-size:10px; margin-bottom:6px;">⚔️ KILIÇ GELİŞTİR</div>
+            <div style="font-size:8px; color:#ccc; margin-bottom:8px;">Mevcut: ${SWORD_TIERS[upgrades.swordTier].name} (${SWORD_TIERS[upgrades.swordTier].dmg} Hasar)</div>
+            ${nextSword
+                ? `<button class="mc-btn emerald" style="font-size:9px; padding:9px 10px; width:100%; margin:0;" onclick="buyUpgrade('sword')">⬆ ${nextSword.name} (${nextSword.cost} 💎)</button>`
+                : `<div style="color:#55ff55; font-size:9px;">✔ MAKSİMUM SEVİYE</div>`
+            }
+        </div>
+
+        <div class="settings-row" style="margin:0;">
+            <div style="color:#a3e635; font-size:10px; margin-bottom:6px;">🍞 ERZAK & ZIRH & KULE</div>
+            <button class="mc-btn" style="font-size:9px; padding:7px 8px; width:100%; margin:2px 0;" onclick="buyUpgrade('bread')">🍞 +3 EKMEK (2 💎)</button>
+            ${upgrades.armorTier < 3
+                ? `<button class="mc-btn" style="font-size:9px; padding:7px 8px; width:100%; margin:2px 0;" onclick="buyUpgrade('armor')">🦺 ZIRH SV.${upgrades.armorTier + 1} (${armorCost} 💎)</button>`
+                : ''
+            }
+            ${upgrades.turrets < 2
+                ? `<button class="mc-btn" style="font-size:9px; padding:7px 8px; width:100%; margin:2px 0;" onclick="buyUpgrade('turret')">🏹 OKÇU KULESİ (${turretCost} 💎)</button>`
+                : ''
+            }
+        </div>
+    `;
+}
+
+function showLevelCompleteScreen() {
+    gameState = 'LEVEL_COMPLETE';
+    player.hp = player.maxHp;
+    CABIN.hp = CABIN.maxHp;
+
+    document.getElementById('lvl-complete-title').textContent = `✅ BÖLÜM ${currentLevel} TAMAMLANDI!`;
+    document.getElementById('stat-kills').textContent = levelKills;
+    document.getElementById('stat-loot').textContent = levelLootCollected;
+    document.getElementById('lvl-complete-emeralds').textContent = `${levelEmeraldsEarned} / ${inventory.emeralds} 💎`;
+
+    const nextBtn = document.getElementById('next-level-btn');
+    if (currentLevel >= MAX_LEVELS) {
+        nextBtn.textContent = '🏆 OYUNU TAMAMLADIN (YENİDEN OYNA)';
+    } else {
+        nextBtn.textContent = `▶ BÖLÜM ${currentLevel + 1}'E GEÇ`;
+    }
+
+    document.getElementById('level-complete-screen').style.display = 'flex';
+}
+
+function proceedToNextLevel() {
+    document.getElementById('level-complete-screen').style.display = 'none';
+    if (currentLevel >= MAX_LEVELS) {
+        startGame(1);
+    } else {
+        startGame(currentLevel + 1);
+    }
+}
+
+function triggerGameOver(reason) {
+    gameState = 'GAMEOVER';
+    document.getElementById('gameover-desc').textContent = reason;
+    document.getElementById('final-wave').textContent = `${currentLevel} / ${MAX_LEVELS}`;
+    document.getElementById('final-kills').textContent = kills;
+    document.getElementById('final-score').textContent = score;
+    document.getElementById('gameover-screen').style.display = 'flex';
+}
+
+function spawnParticles(x, y, color, count = 8) {
+    if (particles.length > 140) return;
+    for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const spd = 40 + Math.random() * 110;
+        particles.push({
+            x, y,
+            vx: Math.cos(a) * spd,
+            vy: Math.sin(a) * spd,
+            life: 0.35 + Math.random() * 0.25,
+            maxLife: 0.6,
+            color,
+            size: 3 + Math.random() * 3
+        });
+    }
+}
+
+function spawnDrop(x, y, type) {
+    drops.push({
+        x: x + (Math.random() - 0.5) * 20,
+        y: y + (Math.random() - 0.5) * 20,
+        type,
+        bob: Math.random() * Math.PI * 2,
+        life: 25
+    });
+}
+
+function performAttack() {
+    if (gameState !== 'PLAYING') return;
+    if (player.swingTimer > 0) return;
+
+    player.swingTimer = player.swingDuration;
+    AudioEngine.swordSwing();
+
+    const reach = 74;
+    const dmg = SWORD_TIERS[upgrades.swordTier].dmg;
+    let hitAny = false;
+
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        const dx = e.x - player.x;
+        const dy = e.y - player.y;
+        const dist = Math.hypot(dx, dy);
+        if (dist <= reach + e.radius) {
+            const angToEnemy = Math.atan2(dy, dx);
+            let diff = Math.abs(angToEnemy - player.angle);
+            if (diff > Math.PI) diff = 2 * Math.PI - diff;
+            if (diff <= 1.25 || dist < 34) {
+                e.hp -= dmg;
+                e.hurtTimer = 0.16;
+                const push = 22;
+                e.x += Math.cos(angToEnemy) * push;
+                e.y += Math.sin(angToEnemy) * push;
+                spawnParticles(e.x, e.y, '#ef4444', 7);
+                hitAny = true;
+
+                if (e.hp <= 0) {
+                    kills++;
+                    levelKills++;
+                    score += e.scoreVal || 25;
+                    player.xp += 18;
+                    if (e.dropType) spawnDrop(e.x, e.y, e.dropType);
+                    if (e.isBoss || Math.random() < 0.35) spawnDrop(e.x, e.y, 'emerald');
+                    enemies.splice(i, 1);
+                }
+            }
+        }
+    }
+
+    // Buğday Tarlası Hasadı (Olgun buğdaylara vurunca kırılır ve yere düşer)
+    for (const c of crops) {
+        if (c.growth >= 1) {
+            const cx = c.x + FARM_AREA.tileSize / 2;
+            const cy = c.y + FARM_AREA.tileSize / 2;
+            const dist = Math.hypot(cx - player.x, cy - player.y);
+            if (dist <= reach) {
+                const angToCrop = Math.atan2(cy - player.y, cx - player.x);
+                let diff = Math.abs(angToCrop - player.angle);
+                if (diff > Math.PI) diff = 2 * Math.PI - diff;
+                if (diff <= 1.35 || dist < 36) {
+                    c.growth = 0;
+                    spawnDrop(cx, cy, 'wheat');
+                    spawnParticles(cx, cy, '#facc15', 6);
+                    hitAny = true;
+                }
+            }
+        }
+    }
+
+    if (hitAny) {
+        AudioEngine.hitEnemy();
+        screenShake = Math.max(screenShake, 4);
+        updateHotbarUI();
+    }
+}
+
+function spawnEnemy(forceBoss = false) {
+    const theme = getThemeForLevel(currentLevel);
+    const side = Math.floor(Math.random() * 3); // 0: Sol, 1: Sağ, 2: Alt
+    let sx = 60, sy = WORLD_H - 40;
+    if (side === 0) { sx = 24; sy = 240 + Math.random() * 520; }
+    else if (side === 1) { sx = WORLD_W - 24; sy = 240 + Math.random() * 520; }
+    else { sx = 120 + Math.random() * (WORLD_W - 240); sy = WORLD_H - 20; }
+
+    let pool = ['zombie', 'skeleton', 'creeper', 'spider'];
+    if (theme === 'ice') pool = ['zombie', 'stray', 'ice_golem', 'creeper'];
+    if (theme === 'nether') pool = ['piglin', 'blaze', 'skeleton', 'creeper'];
+
+    const type = forceBoss ? 'boss' : pool[Math.floor(Math.random() * pool.length)];
+    const hpScale = 1 + (currentLevel - 1) * 0.14;
+
+    const specs = {
+        zombie:    { hp: 22, speed: 62, dmg: 3, radius: 15, drop: 'flesh', score: 20 },
+        skeleton:  { hp: 18, speed: 56, dmg: 3, radius: 14, drop: 'bone', score: 25, ranged: true },
+        creeper:   { hp: 18, speed: 68, dmg: 10, radius: 15, drop: 'gunpowder', score: 30, exploder: true },
+        spider:    { hp: 16, speed: 94, dmg: 3, radius: 15, drop: 'flesh', score: 25 },
+        stray:     { hp: 24, speed: 58, dmg: 4, radius: 14, drop: 'bone', score: 30, ranged: true },
+        ice_golem: { hp: 55, speed: 40, dmg: 6, radius: 20, drop: 'emerald', score: 45 },
+        piglin:    { hp: 32, speed: 76, dmg: 5, radius: 15, drop: 'emerald', score: 35 },
+        blaze:     { hp: 28, speed: 54, dmg: 5, radius: 15, drop: 'gunpowder', score: 40, ranged: true },
+        boss:      { hp: 140, speed: 46, dmg: 8, radius: 24, drop: 'emerald', score: 150 }
+    };
+
+    const s = specs[type] || specs.zombie;
+    const maxHp = Math.round(s.hp * hpScale);
+    enemies.push({
+        x: sx,
+        y: sy,
+        type,
+        hp: maxHp,
+        maxHp,
+        speed: s.speed,
+        dmg: s.dmg,
+        radius: s.radius,
+        dropType: s.drop,
+        scoreVal: s.score,
+        ranged: !!s.ranged,
+        exploder: !!s.exploder,
+        isBoss: type === 'boss',
+        attackCooldown: 0.8,
+        shootCooldown: 2.2,
+        fuseTimer: 0,
+        hurtTimer: 0,
+        walkPhase: Math.random() * 6
+    });
+}
+
+function resolveFenceCollision(entity) {
+    for (const f of fences) {
+        if (f.hp <= 0) continue;
+        const closestX = Math.max(f.x, Math.min(entity.x, f.x + f.w));
+        const closestY = Math.max(f.y, Math.min(entity.y, f.y + f.h));
+        const dx = entity.x - closestX;
+        const dy = entity.y - closestY;
+        const dist = Math.hypot(dx, dy);
+        if (dist < entity.radius) {
+            const overlap = entity.radius - dist;
+            const nx = dist > 0.001 ? dx / dist : 0;
+            const ny = dist > 0.001 ? dy / dist : 1;
+            entity.x += nx * overlap;
+            entity.y += ny * overlap;
+            return f;
+        }
+    }
+    return null;
+}
+
+function update(dt) {
+    if (gameState !== 'PLAYING') return;
+
+    if (player.swingTimer > 0) player.swingTimer = Math.max(0, player.swingTimer - dt);
+    if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+    if (player.hurtFlashTimer > 0) player.hurtFlashTimer = Math.max(0, player.hurtFlashTimer - dt);
+    if (screenShake > 0) screenShake = Math.max(0, screenShake - dt * 25);
+
+    // Oyuncu Hareketi (Klavye + Analog + D-Pad)
+    let mx = 0;
+    let my = 0;
+    if (keys[keyBindings.up] || keys['TouchUp']) my -= 1;
+    if (keys[keyBindings.down] || keys['TouchDown']) my += 1;
+    if (keys[keyBindings.left] || keys['TouchLeft']) mx -= 1;
+    if (keys[keyBindings.right] || keys['TouchRight']) mx += 1;
+
+    if (analogVector.active) {
+        mx += analogVector.x;
+        my += analogVector.y;
+    }
+
+    const moveMag = Math.hypot(mx, my);
+    if (moveMag > 0.05) {
+        const normX = mx / Math.max(1, moveMag);
+        const normY = my / Math.max(1, moveMag);
+        const speedFactor = Math.min(1.35, 0.75 + sensitivity * 0.25);
+        player.x += normX * player.baseSpeed * speedFactor * dt;
+        player.y += normY * player.baseSpeed * speedFactor * dt;
+        player.walkCycle += dt * 10;
+        if (analogVector.active || ('ontouchstart' in window)) {
+            player.angle = Math.atan2(normY, normX);
+        }
+    }
+
+    // Sınırlar ve Çit/Kulübe Çarpışması
+    player.x = Math.max(24, Math.min(WORLD_W - 24, player.x));
+    player.y = Math.max(175, Math.min(WORLD_H - 24, player.y));
+    resolveFenceCollision(player);
+
+    // Kamp ateşi yakınında can yenileme
+    const distCampfire = Math.hypot(player.x - CAMPFIRE.x, player.y - CAMPFIRE.y);
+    if (distCampfire < 115 && player.hp < player.maxHp) {
+        campfireHealTimer += dt;
+        if (campfireHealTimer >= 2.2) {
+            campfireHealTimer = 0;
+            player.hp = Math.min(player.maxHp, player.hp + 1);
+            spawnParticles(player.x, player.y, '#4ade80', 4);
+        }
+    } else {
+        campfireHealTimer = 0;
+    }
+
+    // Kamp ateşi dumanı
+    if (Math.random() < 0.25 && smokeParticles.length < 30) {
+        smokeParticles.push({
+            x: CAMPFIRE.x + (Math.random() - 0.5) * 10,
+            y: CAMPFIRE.y - 10,
+            vy: -22 - Math.random() * 15,
+            life: 1.2,
+            size: 5 + Math.random() * 4
+        });
+    }
+
+    // Buğdayların zamanla büyümesi
+    for (const c of crops) {
+        if (c.growth < 1) {
+            c.growth = Math.min(1, c.growth + dt * 0.08);
+        }
+    }
+
+    // Dalga ve Düşman Doğma Zamanlayıcısı
+    waveTimer += dt;
+    if (waveTimer < waveDuration) {
+        spawnCooldown -= dt;
+        if (spawnCooldown <= 0) {
+            const isBossWave = (currentLevel % 5 === 0) && waveTimer > waveDuration * 0.5 && !enemies.some(e => e.isBoss);
+            spawnEnemy(isBossWave);
+            spawnCooldown = Math.max(0.95, 2.8 - currentLevel * 0.07);
+        }
+    } else if (enemies.length === 0) {
+        if (!collectingLootPhase) {
+            collectingLootPhase = true;
+            showToast('Kalan ganimetler otomatik toplanıyor...');
+        }
+        // Sahadaki tüm ganimetleri otomatik olarak Alex'e doğru çek ve topla
+        for (let i = drops.length - 1; i >= 0; i--) {
+            const d = drops[i];
+            const dx = player.x - d.x;
+            const dy = player.y - d.y;
+            const dist = Math.hypot(dx, dy);
+            if (dist < 28) {
+                levelLootCollected++;
+                if (d.type === 'emerald') {
+                    inventory.emeralds++;
+                    levelEmeraldsEarned++;
+                    AudioEngine.emeraldGain();
+                } else if (d.type === 'flesh') inventory.flesh++;
+                else if (d.type === 'bone') inventory.bone++;
+                else if (d.type === 'gunpowder') inventory.gunpowder++;
+                else if (d.type === 'wheat') inventory.wheat++;
+                drops.splice(i, 1);
+            } else {
+                const pullSpeed = 520;
+                d.x += (dx / dist) * pullSpeed * dt;
+                d.y += (dy / dist) * pullSpeed * dt;
+            }
+        }
+        if (drops.length === 0) {
+            showLevelCompleteScreen();
+        }
+        return;
+    }
+
+    // Okçu Kuleleri (Taretler)
+    if (upgrades.turrets > 0 && enemies.length > 0) {
+        turretCooldown -= dt;
+        if (turretCooldown <= 0) {
+            turretCooldown = upgrades.turrets === 2 ? 0.9 : 1.5;
+            const target = enemies[0];
+            const ang = Math.atan2(target.y - (CABIN.y + 40), target.x - (CABIN.x + CABIN.w / 2));
+            turretArrows.push({
+                x: CABIN.x + CABIN.w / 2,
+                y: CABIN.y + 40,
+                vx: Math.cos(ang) * 440,
+                vy: Math.sin(ang) * 440,
+                dmg: 6 + upgrades.turrets * 4,
+                life: 2.0
+            });
+            AudioEngine.bowShoot();
+        }
+    }
+
+    // Düşman Yapay Zekası
+    for (let i = enemies.length - 1; i >= 0; i--) {
+        const e = enemies[i];
+        if (e.hurtTimer > 0) e.hurtTimer = Math.max(0, e.hurtTimer - dt);
+        e.walkPhase += dt * 7;
+
+        const distPlayer = Math.hypot(player.x - e.x, player.y - e.y);
+        const cabinCenterX = CABIN.x + CABIN.w / 2;
+        const cabinCenterY = CABIN.y + CABIN.h / 2;
+        const distCabin = Math.hypot(cabinCenterX - e.x, cabinCenterY - e.y);
+
+        const targetX = distPlayer < 230 ? player.x : cabinCenterX;
+        const targetY = distPlayer < 230 ? player.y : cabinCenterY;
+        const ang = Math.atan2(targetY - e.y, targetX - e.x);
+
+        // Menzilli düşmanlar (İskelet, Stray, Blaze)
+        if (e.ranged && Math.hypot(targetX - e.x, targetY - e.y) < 270) {
+            e.shootCooldown -= dt;
+            if (e.shootCooldown <= 0) {
+                e.shootCooldown = 2.6;
+                arrows.push({
+                    x: e.x,
+                    y: e.y,
+                    vx: Math.cos(ang) * 260,
+                    vy: Math.sin(ang) * 260,
+                    dmg: e.dmg,
+                    isFire: e.type === 'blaze',
+                    life: 2.5
+                });
+                AudioEngine.bowShoot();
+            }
+        } else {
+            e.x += Math.cos(ang) * e.speed * dt;
+            e.y += Math.sin(ang) * e.speed * dt;
+        }
+
+        // Çite çarpma ve çite saldırma
+        const hitFence = resolveFenceCollision(e);
+        if (hitFence) {
+            e.attackCooldown -= dt;
+            if (e.attackCooldown <= 0) {
+                e.attackCooldown = 1.0;
+                hitFence.hp = Math.max(0, hitFence.hp - e.dmg);
+                spawnParticles(hitFence.x + hitFence.w / 2, hitFence.y + hitFence.h / 2, '#a16207', 4);
+            }
+        }
+
+        // Creeper patlama mantığı
+        if (e.exploder && (distPlayer < 46 || distCabin < 75)) {
+            if (e.fuseTimer === 0) AudioEngine.creeperHiss();
+            e.fuseTimer += dt;
+            if (e.fuseTimer >= 1.1) {
+                AudioEngine.explosion();
+                screenShake = 12;
+                spawnParticles(e.x, e.y, '#22c55e', 18);
+                if (distPlayer < 85 && player.invulnTimer <= 0) {
+                    player.hp -= e.dmg;
+                    player.invulnTimer = 0.8;
+                    player.hurtFlashTimer = 0.3;
+                }
+                if (distCabin < 110) {
+                    CABIN.hp = Math.max(0, CABIN.hp - e.dmg * 1.5);
+                    AudioEngine.cabinHurt();
+                }
+                for (const f of fences) {
+                    if (Math.hypot(f.x - e.x, f.y - e.y) < 85) {
+                        f.hp = Math.max(0, f.hp - 35);
+                    }
+                }
+                enemies.splice(i, 1);
+                continue;
+            }
+        }
+
+        // Oyuncuya yakın dövüş hasarı
+        if (distPlayer < player.radius + e.radius + 4) {
+            e.attackCooldown -= dt;
+            if (e.attackCooldown <= 0 && player.invulnTimer <= 0) {
+                e.attackCooldown = 1.0;
+                player.hp -= e.dmg;
+                player.invulnTimer = 0.7;
+                player.hurtFlashTimer = 0.25;
+                AudioEngine.playerHurt();
+                screenShake = 6;
+            }
+        }
+
+        // Kulübeye yakın dövüş hasarı
+        if (distCabin < 82) {
+            e.attackCooldown -= dt;
+            if (e.attackCooldown <= 0) {
+                e.attackCooldown = 1.1;
+                CABIN.hp = Math.max(0, CABIN.hp - e.dmg);
+                AudioEngine.cabinHurt();
+                spawnParticles(cabinCenterX, cabinCenterY, '#f97316', 5);
+            }
+        }
+    }
+
+    // Düşman Okları / Ateş Topları
+    for (let i = arrows.length - 1; i >= 0; i--) {
+        const a = arrows[i];
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        a.life -= dt;
+        if (Math.hypot(a.x - player.x, a.y - player.y) < player.radius + 6) {
+            if (player.invulnTimer <= 0) {
+                player.hp -= a.dmg;
+                player.invulnTimer = 0.6;
+                player.hurtFlashTimer = 0.2;
+                AudioEngine.playerHurt();
+            }
+            arrows.splice(i, 1);
+            continue;
+        }
+        if (a.life <= 0 || a.x < 0 || a.x > WORLD_W || a.y < 0 || a.y > WORLD_H) {
+            arrows.splice(i, 1);
+        }
+    }
+
+    // Taret Okları
+    for (let i = turretArrows.length - 1; i >= 0; i--) {
+        const a = turretArrows[i];
+        a.x += a.vx * dt;
+        a.y += a.vy * dt;
+        a.life -= dt;
+        let hit = false;
+        for (let j = enemies.length - 1; j >= 0; j--) {
+            const e = enemies[j];
+            if (Math.hypot(a.x - e.x, a.y - e.y) < e.radius + 6) {
+                e.hp -= a.dmg;
+                e.hurtTimer = 0.14;
+                if (e.hp <= 0) {
+                    kills++;
+                    levelKills++;
+                    score += e.scoreVal || 25;
+                    if (e.dropType) spawnDrop(e.x, e.y, e.dropType);
+                    enemies.splice(j, 1);
+                }
+                hit = true;
+                break;
+            }
+        }
+        if (hit || a.life <= 0) turretArrows.splice(i, 1);
+    }
+
+    // Ganimet Toplama
+    for (let i = drops.length - 1; i >= 0; i--) {
+        const d = drops[i];
+        d.bob += dt * 5;
+        d.life -= dt;
+        if (Math.hypot(player.x - d.x, player.y - d.y) < 34) {
+            levelLootCollected++;
+            if (d.type === 'emerald') {
+                inventory.emeralds++;
+                levelEmeraldsEarned++;
+                AudioEngine.emeraldGain();
+            } else if (d.type === 'flesh') inventory.flesh++;
+            else if (d.type === 'bone') inventory.bone++;
+            else if (d.type === 'gunpowder') inventory.gunpowder++;
+            else if (d.type === 'wheat') inventory.wheat++;
+            drops.splice(i, 1);
+            continue;
+        }
+        if (d.life <= 0) drops.splice(i, 1);
+    }
+
+    // Parçacıklar ve Duman
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx * dt;
+        p.y += p.vy * dt;
+        p.life -= dt;
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = smokeParticles.length - 1; i >= 0; i--) {
+        const s = smokeParticles[i];
+        s.y += s.vy * dt;
+        s.life -= dt;
+        if (s.life <= 0) smokeParticles.splice(i, 1);
+    }
+
+    // Ölüm / Kulübe Yıkılma Kontrolü
+    if (player.hp <= 0) {
+        triggerGameOver('Canın tükendi!');
+        return;
+    }
+    if (CABIN.hp <= 0) {
+        triggerGameOver('Kulüben yıkıldı!');
+        return;
+    }
+
+    updateTopHUD();
+}
+
+function drawMinecraftHeart(x, y, state) {
+    // state: 'full', 'half', 'empty'
+    ctx.fillStyle = '#000';
+    ctx.fillRect(x, y + 2, 14, 8);
+    ctx.fillRect(x + 2, y, 4, 12);
+    ctx.fillRect(x + 8, y, 4, 12);
+    ctx.fillRect(x + 4, y + 12, 6, 2);
+
+    ctx.fillStyle = '#2b0909';
+    ctx.fillRect(x + 2, y + 2, 10, 8);
+
+    if (state === 'full' || state === 'half') {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(x + 2, y + 2, state === 'full' ? 10 : 5, 8);
+        ctx.fillStyle = '#fca5a5';
+        ctx.fillRect(x + 3, y + 3, 2, 2);
+    }
+}
+
+function drawEnemyModel(e) {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    const swing = Math.sin(e.walkPhase) * 4.5;
+
+    // Zemin gölgesi
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.36)';
+    ctx.beginPath();
+    ctx.ellipse(0, e.isBoss ? 22 : 16, e.radius * 0.95, 6, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (e.hurtTimer > 0) {
+        ctx.filter = 'brightness(2.2)';
+    }
+
+    if (e.type === 'zombie' || e.type === 'boss') {
+        const sc = e.isBoss ? 1.48 : 1;
+        ctx.scale(sc, sc);
+        // Bacaklar (Koyu mor pantolon + ayakkabı detayı)
+        ctx.fillStyle = '#3b1c7a';
+        ctx.fillRect(-8, 6 + swing * 0.45, 7, 11);
+        ctx.fillRect(1, 6 - swing * 0.45, 7, 11);
+        ctx.fillStyle = '#3f3f46';
+        ctx.fillRect(-8, 14 + swing * 0.45, 7, 3);
+        ctx.fillRect(1, 14 - swing * 0.45, 7, 3);
+
+        // Gövde (Klasik Minecraft Zombi Turkuaz Tişörtü & Yırtık Gölgesi)
+        ctx.fillStyle = '#0e7490';
+        ctx.fillRect(-9, -7, 18, 14);
+        ctx.fillStyle = '#155e75';
+        ctx.fillRect(-9, -7, 4, 14);
+        ctx.fillRect(5, 1, 4, 6);
+
+        // İleri Uzanmış Zombi Kolları (Omuz turkuaz, kollar zombi yeşili)
+        ctx.fillStyle = '#0e7490';
+        ctx.fillRect(-14, -6, 5, 5);
+        ctx.fillRect(9, -6, 5, 5);
+        ctx.fillStyle = '#5a8f29';
+        ctx.fillRect(-14, -1, 5, 11);
+        ctx.fillRect(9, -1, 5, 11);
+        ctx.fillStyle = '#3f6212';
+        ctx.fillRect(-14, 7, 5, 3);
+        ctx.fillRect(9, 7, 5, 3);
+
+        // Zombi Kafası (Piksel tonlamalı yeşil baş + çukur gözler + burun)
+        ctx.fillStyle = '#65a30d';
+        ctx.fillRect(-8, -22, 16, 15);
+        ctx.fillStyle = '#4d7c0f';
+        ctx.fillRect(-8, -22, 16, 3);
+        ctx.fillRect(-8, -10, 4, 3);
+        ctx.fillRect(4, -10, 4, 3);
+        // Gözler & Ağız
+        ctx.fillStyle = '#1a2e05';
+        ctx.fillRect(-6, -15, 4, 3);
+        ctx.fillRect(2, -15, 4, 3);
+        ctx.fillStyle = '#365314';
+        ctx.fillRect(-2, -12, 4, 2);
+        ctx.fillRect(-4, -9, 8, 2);
+
+        if (e.isBoss) {
+            // Altın Boss Tacı & Yakut Taş
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(-9, -27, 18, 5);
+            ctx.fillRect(-9, -30, 4, 3);
+            ctx.fillRect(-2, -31, 4, 4);
+            ctx.fillRect(5, -30, 4, 3);
+            ctx.fillStyle = '#ef4444';
+            ctx.fillRect(-1, -26, 2, 3);
+        }
+    } else if (e.type === 'skeleton' || e.type === 'stray') {
+        const isStray = e.type === 'stray';
+        const boneCol = isStray ? '#bae6fd' : '#e5e7eb';
+        const darkBone = isStray ? '#7dd3fc' : '#9ca3af';
+        // İnce kemik bacaklar
+        ctx.fillStyle = boneCol;
+        ctx.fillRect(-6, 6 + swing * 0.4, 3, 11);
+        ctx.fillRect(3, 6 - swing * 0.4, 3, 11);
+        // Kaburga kafesi
+        ctx.fillRect(-7, -7, 14, 13);
+        ctx.fillStyle = '#374151';
+        ctx.fillRect(-4, -5, 8, 2);
+        ctx.fillRect(-4, -1, 8, 2);
+        ctx.fillRect(-4, 3, 8, 2);
+        if (isStray) {
+            ctx.fillStyle = '#1e3a8a';
+            ctx.fillRect(-8, -7, 16, 11);
+        }
+        // İskelet Kafatası
+        ctx.fillStyle = boneCol;
+        ctx.fillRect(-8, -22, 16, 15);
+        ctx.fillStyle = darkBone;
+        ctx.fillRect(-8, -10, 16, 3);
+        ctx.fillStyle = '#111827';
+        ctx.fillRect(-6, -15, 4, 3);
+        ctx.fillRect(2, -15, 4, 3);
+        ctx.fillRect(-2, -12, 4, 2);
+        ctx.fillRect(-5, -9, 10, 2);
+        // Kol ve Yay
+        ctx.fillStyle = boneCol;
+        ctx.fillRect(7, -5, 6, 3);
+        ctx.strokeStyle = '#78350f';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(12, -2, 10, -Math.PI / 2, Math.PI / 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#e5e7eb';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(12, -12);
+        ctx.lineTo(12, 8);
+        ctx.stroke();
+    } else if (e.type === 'creeper') {
+        const flash = e.fuseTimer > 0 && Math.floor(e.fuseTimer * 12) % 2 === 0;
+        const cMain = flash ? '#ffffff' : '#16a34a';
+        const cDark = flash ? '#e5e7eb' : '#15803d';
+        const cLight = flash ? '#ffffff' : '#4ade80';
+        // 4 Creeper Ayağı
+        ctx.fillStyle = cDark;
+        ctx.fillRect(-10, 6 + swing * 0.35, 7, 9);
+        ctx.fillRect(3, 6 - swing * 0.35, 7, 9);
+        // Uzun gövde ve piksel kamuflaj benekleri
+        ctx.fillStyle = cMain;
+        ctx.fillRect(-8, -8, 16, 15);
+        ctx.fillStyle = cLight;
+        ctx.fillRect(-6, -5, 4, 4);
+        ctx.fillRect(2, 0, 4, 4);
+        // Creeper Kafası & İkonik Üzgün Yüz
+        ctx.fillStyle = cMain;
+        ctx.fillRect(-9, -23, 18, 15);
+        ctx.fillStyle = '#052e16';
+        ctx.fillRect(-6, -18, 4, 4);
+        ctx.fillRect(2, -18, 4, 4);
+        ctx.fillRect(-2, -14, 4, 4);
+        ctx.fillRect(-5, -12, 3, 5);
+        ctx.fillRect(2, -12, 3, 5);
+    } else if (e.type === 'piglin') {
+        // Piglin Savaşçısı
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(-8, 6 + swing * 0.4, 7, 10);
+        ctx.fillRect(1, 6 - swing * 0.4, 7, 10);
+        ctx.fillStyle = '#9a3412';
+        ctx.fillRect(-9, -7, 18, 13);
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-9, -1, 18, 3); // Altın kemer
+        // Domuz Kafası & Kulaklar
+        ctx.fillStyle = '#f9a8d4';
+        ctx.fillRect(-8, -22, 16, 15);
+        ctx.fillStyle = '#f472b6';
+        ctx.fillRect(-4, -14, 8, 5); // Burun
+        ctx.fillRect(-11, -19, 3, 7); // Kulak
+        ctx.fillRect(8, -19, 3, 7);
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(-6, -17, 2, 2);
+        ctx.fillRect(4, -17, 2, 2);
+        // Altın Kılıç
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(10, -16, 4, 20);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(8, 1, 8, 3);
+    } else if (e.type === 'blaze') {
+        // Ateş Parçacıklı Blaze
+        ctx.fillStyle = '#ea580c';
+        ctx.fillRect(-8, -18, 16, 15);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(-6, -13, 4, 3);
+        ctx.fillRect(2, -13, 4, 3);
+        // Dönen ateş çubukları
+        ctx.fillStyle = '#facc15';
+        ctx.fillRect(-13, -4 + swing, 4, 13);
+        ctx.fillRect(9, -4 - swing, 4, 13);
+        ctx.fillRect(-6, 3 - swing * 0.5, 4, 12);
+        ctx.fillRect(2, 3 + swing * 0.5, 4, 12);
+    } else if (e.type === 'ice_golem') {
+        // Dev Buz Golemi
+        ctx.fillStyle = '#7dd3fc';
+        ctx.fillRect(-14, -26, 28, 38);
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fillRect(-11, -23, 22, 12);
+        ctx.fillStyle = '#0369a1';
+        ctx.fillRect(-7, -18, 4, 4);
+        ctx.fillRect(3, -18, 4, 4);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(-19, -18, 5, 24);
+        ctx.fillRect(14, -18, 5, 24);
+    } else {
+        // Dev Orman Örümceği (8 Bacaklı & Kırmızı Gözlü)
+        ctx.strokeStyle = '#18181b';
+        ctx.lineWidth = 2.5;
+        for (let leg = -1; leg <= 1; leg += 2) {
+            for (let b = -6; b <= 6; b += 4) {
+                ctx.beginPath();
+                ctx.moveTo(0, b);
+                ctx.lineTo(leg * 18, b + (b % 8 === 0 ? swing * 0.5 : -swing * 0.5));
+                ctx.stroke();
+            }
+        }
+        ctx.fillStyle = '#27272a';
+        ctx.fillRect(-11, -8, 22, 16);
+        ctx.fillStyle = '#3f3f46';
+        ctx.fillRect(-8, -11, 16, 8);
+        ctx.fillStyle = '#ef4444';
+        ctx.fillRect(-6, -9, 3, 3);
+        ctx.fillRect(3, -9, 3, 3);
+        ctx.fillRect(-2, -8, 1, 2);
+        ctx.fillRect(1, -8, 1, 2);
+    }
+
+    ctx.filter = 'none';
+    ctx.restore();
+
+    // Hasar almış yaratıkların can barı ve kalan can sayısı
+    if (e.hp < e.maxHp || e.isBoss) {
+        const bw = e.isBoss ? 64 : 42;
+        const bh = 6;
+        const bx = e.x - bw / 2;
+        const by = e.y - e.radius - 20;
+        ctx.fillStyle = '#000';
+        ctx.fillRect(bx - 1, by - 1, bw + 2, bh + 2);
+        ctx.fillStyle = '#7f1d1d';
+        ctx.fillRect(bx, by, bw, bh);
+        ctx.fillStyle = e.isBoss ? '#facc15' : '#22c55e';
+        ctx.fillRect(bx, by, bw * Math.max(0, e.hp / e.maxHp), bh);
+
+        ctx.font = 'bold 9px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#000';
+        ctx.fillText(`${Math.max(0, Math.ceil(e.hp))}/${e.maxHp}`, e.x + 1, by - 3);
+        ctx.fillStyle = '#fff';
+        ctx.fillText(`${Math.max(0, Math.ceil(e.hp))}/${e.maxHp}`, e.x, by - 4);
+    }
+}
+
+function drawTree(t, theme) {
+    ctx.save();
+    ctx.translate(t.x, t.y);
+    ctx.scale(t.scale, t.scale);
+    // Ağaç gölgesi
+    ctx.fillStyle = 'rgba(0,0,0,0.35)';
+    ctx.beginPath();
+    ctx.ellipse(0, 26, 26, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Gövde (Meşe / Karlı Ladin / Kızıl Kök)
+    ctx.fillStyle = theme === 'nether' ? '#7f1d1d' : '#5c3a1e';
+    ctx.fillRect(-8, -6, 16, 32);
+    ctx.fillStyle = theme === 'nether' ? '#991b1b' : '#3f2612';
+    ctx.fillRect(2, -6, 6, 32);
+    // Yaprak Blokları
+    const leafDark = theme === 'forest' ? '#14532d' : (theme === 'ice' ? '#0284c7' : '#991b1b');
+    const leafMain = theme === 'forest' ? '#166534' : (theme === 'ice' ? '#e0f2fe' : '#dc2626');
+    const leafTop  = theme === 'forest' ? '#22c55e' : (theme === 'ice' ? '#ffffff' : '#f87171');
+    ctx.fillStyle = leafDark;
+    ctx.fillRect(-26, -34, 52, 32);
+    ctx.fillStyle = leafMain;
+    ctx.fillRect(-22, -46, 44, 34);
+    ctx.fillStyle = leafTop;
+    ctx.fillRect(-14, -56, 28, 16);
+    ctx.restore();
+}
+
+function draw() {
+    const theme = getThemeForLevel(currentLevel);
+    const now = performance.now() * 0.001;
+    rebuildBackgroundCache(theme);
+
+    ctx.save();
+    if (screenShake > 0) {
+        ctx.translate((Math.random() - 0.5) * screenShake, (Math.random() - 0.5) * screenShake);
+    }
+
+    // 1. Önbelleğe alınmış arka plan ve titreşen yıldızlar
+    ctx.drawImage(bgCacheCanvas, 0, 0);
+    for (const s of stars) {
+        const alpha = 0.4 + Math.sin(now * 2.5 + s.phase) * 0.45;
+        ctx.fillStyle = `rgba(255, 255, 220, ${Math.max(0.15, alpha)})`;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+    }
+
+    // 2. Buğday Tarlası (Islak Tarım Toprağı + Büyüme Aşamalı Başaklar)
+    for (const c of crops) {
+        ctx.fillStyle = '#4a2e16';
+        ctx.fillRect(c.x, c.y, FARM_AREA.tileSize - 2, FARM_AREA.tileSize - 2);
+        ctx.strokeStyle = '#36200e';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(c.x, c.y, FARM_AREA.tileSize - 2, FARM_AREA.tileSize - 2);
+
+        const sway = Math.sin(now * 1.5 + c.x * 0.1) * (c.growth >= 1 ? 1.5 : 0.6);
+        const h = Math.max(4, Math.round(13 * c.growth));
+        const baseY = c.y + 22;
+
+        if (c.growth < 0.45) {
+            ctx.fillStyle = '#65a30d';
+            ctx.fillRect(c.x + 5, baseY - h, 3, h);
+            ctx.fillRect(c.x + 12, baseY - h, 3, h);
+            ctx.fillRect(c.x + 19, baseY - h, 3, h);
+        } else if (c.growth < 1) {
+            ctx.fillStyle = '#84cc16';
+            ctx.fillRect(c.x + 4, baseY - h, 3, h);
+            ctx.fillRect(c.x + 12, baseY - h, 3, h);
+            ctx.fillRect(c.x + 20, baseY - h, 3, h);
+            ctx.fillStyle = '#eab308';
+            ctx.fillRect(c.x + 4 + sway * 0.5, baseY - h, 4, 4);
+            ctx.fillRect(c.x + 12 + sway * 0.5, baseY - h, 4, 4);
+        } else {
+            ctx.fillStyle = '#84cc16';
+            ctx.fillRect(c.x + 4, c.y + 10, 3, 12);
+            ctx.fillRect(c.x + 12, c.y + 9, 3, 13);
+            ctx.fillRect(c.x + 20, c.y + 10, 3, 12);
+            ctx.fillStyle = '#facc15';
+            ctx.fillRect(c.x + 3 + sway, c.y + 3, 5, 8);
+            ctx.fillRect(c.x + 11 + sway, c.y + 2, 5, 9);
+            ctx.fillRect(c.x + 19 + sway, c.y + 4, 5, 8);
+        }
+    }
+
+    // 3. Detaylı Minecraft Kulübesi (Taş Baca, Kırıktaş Temel, Meşe Kalas Çatı, Pencereler)
+    // Kulübe Gölgesi
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
+    ctx.fillRect(CABIN.x - 6, CABIN.y + CABIN.h - 4, CABIN.w + 12, 12);
+
+    // Taş Baca & Duman
+    ctx.fillStyle = '#57534e';
+    ctx.fillRect(CABIN.x + CABIN.w - 42, CABIN.y - 18, 22, 36);
+    ctx.fillStyle = '#78716c';
+    ctx.fillRect(CABIN.x + CABIN.w - 44, CABIN.y - 21, 26, 6);
+
+    // Kırıktaş Alt Duvar & Kütük Köşe Direkleri
+    ctx.fillStyle = '#6b7280';
+    ctx.fillRect(CABIN.x, CABIN.y + 36, CABIN.w, CABIN.h - 36);
+    ctx.fillStyle = '#4b5563';
+    for (let bx = CABIN.x + 6; bx < CABIN.x + CABIN.w - 10; bx += 22) {
+        for (let by = CABIN.y + 42; by < CABIN.y + CABIN.h - 8; by += 18) {
+            ctx.fillRect(bx, by, 16, 11);
+        }
+    }
+    // Köşe Meşe Kütükleri
+    ctx.fillStyle = '#5c3a1e';
+    ctx.fillRect(CABIN.x - 2, CABIN.y + 34, 12, CABIN.h - 34);
+    ctx.fillRect(CABIN.x + CABIN.w - 10, CABIN.y + 34, 12, CABIN.h - 34);
+
+    // Basamaklı Meşe Çatı
+    ctx.fillStyle = '#78350f';
+    ctx.beginPath();
+    ctx.moveTo(CABIN.x - 16, CABIN.y + 40);
+    ctx.lineTo(CABIN.x + CABIN.w / 2, CABIN.y - 12);
+    ctx.lineTo(CABIN.x + CABIN.w + 16, CABIN.y + 40);
+    ctx.closePath();
+    ctx.fill();
+    ctx.strokeStyle = '#451a03';
+    ctx.lineWidth = 3;
+    ctx.stroke();
+    // Çatı Alınlığı & Çatı Penceresi
+    ctx.fillStyle = '#92400e';
+    ctx.fillRect(CABIN.x + CABIN.w / 2 - 12, CABIN.y + 10, 24, 18);
+    ctx.fillStyle = '#fef08a';
+    ctx.fillRect(CABIN.x + CABIN.w / 2 - 8, CABIN.y + 13, 16, 12);
+
+    // Meşe Kapı (Tokmaklı ve Panelli)
+    const doorX = CABIN.x + CABIN.w / 2 - 18;
+    const doorY = CABIN.y + CABIN.h - 52;
+    ctx.fillStyle = '#451a03';
+    ctx.fillRect(doorX - 3, doorY - 3, 42, 55);
+    ctx.fillStyle = '#854d0e';
+    ctx.fillRect(doorX, doorY, 36, 52);
+    ctx.fillStyle = '#713f12';
+    ctx.fillRect(doorX + 5, doorY + 6, 10, 16);
+    ctx.fillRect(doorX + 21, doorY + 6, 10, 16);
+    ctx.fillStyle = '#facc15';
+    ctx.fillRect(doorX + 28, doorY + 26, 4, 4);
+
+    // Işıklı Cam Pencereler (Çerçeveli)
+    const winPositions = [CABIN.x + 22, CABIN.x + CABIN.w - 50];
+    for (const wx of winPositions) {
+        ctx.fillStyle = '#451a03';
+        ctx.fillRect(wx - 3, CABIN.y + 60, 34, 32);
+        ctx.fillStyle = '#fef08a';
+        ctx.fillRect(wx, CABIN.y + 63, 28, 26);
+        ctx.fillStyle = '#ca8a04';
+        ctx.fillRect(wx + 13, CABIN.y + 63, 2, 26);
+        ctx.fillRect(wx, CABIN.y + 75, 28, 2);
+    }
+
+    // Okçu Kuleleri (Satın alındıysa kulübe çatısında görünür)
+    if (upgrades.turrets >= 1) {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(CABIN.x + 12, CABIN.y + 12, 16, 22);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(CABIN.x + 15, CABIN.y + 8, 10, 6);
+    }
+    if (upgrades.turrets >= 2) {
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(CABIN.x + CABIN.w - 28, CABIN.y + 12, 16, 22);
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(CABIN.x + CABIN.w - 25, CABIN.y + 8, 10, 6);
+    }
+
+    // 4. Kamp Ateşi (Taş Çember, Odun Kütükleri ve Katmanlı Alev)
+    ctx.fillStyle = 'rgba(251, 146, 60, 0.16)';
+    ctx.beginPath();
+    ctx.arc(CAMPFIRE.x, CAMPFIRE.y, 65, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Taş Çember
+    for (let st = 0; st < 8; st++) {
+        const sa = (st / 8) * Math.PI * 2;
+        ctx.fillStyle = st % 2 === 0 ? '#78716c' : '#57534e';
+        ctx.fillRect(CAMPFIRE.x + Math.cos(sa) * 18 - 4, CAMPFIRE.y + Math.sin(sa) * 14 - 3, 8, 6);
+    }
+    // Çapraz Odunlar
+    ctx.fillStyle = '#5c3a1e';
+    ctx.fillRect(CAMPFIRE.x - 13, CAMPFIRE.y - 3, 26, 6);
+    ctx.fillRect(CAMPFIRE.x - 3, CAMPFIRE.y - 11, 6, 22);
+
+    const flicker = Math.sin(performance.now() * 0.015) * 3;
+    ctx.fillStyle = '#ea580c';
+    ctx.beginPath();
+    ctx.arc(CAMPFIRE.x, CAMPFIRE.y - 3, 12 + flicker * 0.4, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#facc15';
+    ctx.beginPath();
+    ctx.arc(CAMPFIRE.x, CAMPFIRE.y - 1, 6, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 5. Çit Savunma Hattı (Direkli, Yatay Kirişli ve Hasar Göstergeli)
+    const fTier = FENCE_TIERS[upgrades.fenceTier];
+    for (const f of fences) {
+        if (f.hp <= 0) {
+            ctx.fillStyle = 'rgba(0,0,0,0.32)';
+            ctx.fillRect(f.x + 4, f.y + 4, f.w - 8, f.h - 8);
+            continue;
+        }
+        ctx.fillStyle = fTier.color;
+        ctx.fillRect(f.x, f.y, f.w, f.h);
+        ctx.strokeStyle = fTier.border;
+        ctx.lineWidth = 2;
+        ctx.strokeRect(f.x, f.y, f.w, f.h);
+
+        // Çit direği başları
+        ctx.fillStyle = fTier.border;
+        if (f.w > f.h) {
+            ctx.fillRect(f.x + 2, f.y - 3, 6, f.h + 6);
+            ctx.fillRect(f.x + f.w - 8, f.y - 3, 6, f.h + 6);
+        } else {
+            ctx.fillRect(f.x - 3, f.y + 2, f.w + 6, 6);
+            ctx.fillRect(f.x - 3, f.y + f.h - 8, f.w + 6, 6);
+        }
+
+        // Hasarlı çitlerde mini can çizgisi
+        if (f.hp < f.maxHp) {
+            const ratio = Math.max(0, f.hp / f.maxHp);
+            ctx.fillStyle = '#000';
+            ctx.fillRect(f.x + 2, f.y - 6, f.w - 4, 3);
+            ctx.fillStyle = ratio > 0.5 ? '#facc15' : '#ef4444';
+            ctx.fillRect(f.x + 2, f.y - 6, (f.w - 4) * ratio, 3);
+        }
+    }
+
+    // 6. Ganimetler
+    for (const d of drops) {
+        const by = d.y + Math.sin(d.bob) * 3;
+        ctx.fillStyle = d.type === 'emerald' ? '#10b981' : (d.type === 'bone' ? '#f3f4f6' : (d.type === 'gunpowder' ? '#4b5563' : '#b45309'));
+        ctx.fillRect(d.x - 6, by - 6, 12, 12);
+        ctx.strokeStyle = '#000';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(d.x - 6, by - 6, 12, 12);
+        if (d.type === 'emerald') {
+            ctx.fillStyle = '#a7f3d0';
+            ctx.fillRect(d.x - 3, by - 3, 4, 4);
+        }
+    }
+
+    // 7. Oyuncu (Seçili Kostüm: Alex, Steve, Kai, Efe veya Ari)
+    const sk = SKINS[currentSkin] || SKINS.alex;
+    ctx.save();
+    ctx.translate(player.x, player.y);
+    // Zemin Gölgesi
+    ctx.fillStyle = 'rgba(0, 0, 0, 0.38)';
+    ctx.beginPath();
+    ctx.ellipse(0, 16, 14, 5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    if (player.hurtFlashTimer > 0) ctx.filter = 'brightness(2.2)';
+    const legSwing = Math.sin(player.walkCycle) * 4.5;
+
+    // Bacaklar
+    ctx.fillStyle = sk.pants;
+    ctx.fillRect(-7, 6 + legSwing * 0.45, 6, 10);
+    ctx.fillRect(1, 6 - legSwing * 0.45, 6, 10);
+    ctx.fillStyle = sk.boots;
+    ctx.fillRect(-7, 13 + legSwing * 0.45, 6, 3);
+    ctx.fillRect(1, 13 - legSwing * 0.45, 6, 3);
+    if (currentSkin === 'steve') {
+        // Diz gölgesi detayı
+        ctx.fillStyle = '#312e81';
+        ctx.fillRect(-6, 10 + legSwing * 0.45, 4, 1);
+        ctx.fillRect(2, 10 - legSwing * 0.45, 4, 1);
+    }
+
+    // Uzun saç örgüsü (Alex / Ari)
+    if (sk.hasBraid && sk.braid) {
+        ctx.fillStyle = sk.braid;
+        ctx.fillRect(-9, -18, 4, 19);
+    }
+
+    // Gövde
+    ctx.fillStyle = sk.shirt;
+    ctx.fillRect(-8, -7, 16, 14);
+    ctx.fillStyle = sk.shirtLight;
+    ctx.fillRect(-6, -6, 12, 10);
+    if (currentSkin === 'steve') {
+        // Klasik V yaka ten detayı ve sağ alta sarkan turkuaz tişört
+        ctx.fillStyle = sk.skin;
+        ctx.fillRect(-2, -7, 4, 2);
+        ctx.fillRect(-1, -5, 2, 1);
+        ctx.fillStyle = sk.pants;
+        ctx.fillRect(-8, 4, 16, 3);
+        ctx.fillStyle = sk.shirt;
+        ctx.fillRect(3, 4, 5, 2);
+        ctx.fillRect(5, 6, 3, 2);
+    } else {
+        ctx.fillStyle = sk.belt;
+        ctx.fillRect(-8, 4, 16, 3);
+    }
+
+    // Sol Kol
+    ctx.fillStyle = sk.shirtLight;
+    ctx.fillRect(-12, -6, 4, 4);
+    ctx.fillStyle = sk.skin;
+    ctx.fillRect(-12, -2, 4, 9);
+
+    // Kafa
+    ctx.fillStyle = sk.skin;
+    ctx.fillRect(-7, -20, 14, 13);
+    // Saçlar
+    ctx.fillStyle = sk.hair;
+    ctx.fillRect(-8, -22, 16, 5);
+    if (currentSkin === 'steve') {
+        ctx.fillRect(-8, -18, 2, 2);
+        ctx.fillRect(6, -18, 2, 2);
+    } else {
+        ctx.fillRect(-8, -18, 3, 9);
+        ctx.fillRect(5, -18, 3, 6);
+    }
+    ctx.fillStyle = sk.hairHighlight;
+    ctx.fillRect(-5, -21, 9, 3);
+    // Gözler, Burun & Sakal/Ağız
+    if (currentSkin === 'steve') {
+        // Beyaz göz akı + mor/lacivert göz bebeği
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(-5, -14, 4, 2);
+        ctx.fillRect(1, -14, 4, 2);
+        ctx.fillStyle = '#4f46e5';
+        ctx.fillRect(-3, -14, 2, 2);
+        ctx.fillRect(1, -14, 2, 2);
+        // Burun
+        ctx.fillStyle = '#6c4936';
+        ctx.fillRect(-2, -12, 4, 2);
+        // Klasik koyu kahverengi sakal (keçi sakalı)
+        ctx.fillStyle = '#4b2f1d';
+        ctx.fillRect(-5, -10, 10, 2);
+        ctx.fillRect(-6, -9, 12, 2);
+        ctx.fillStyle = '#5c3a21';
+        ctx.fillRect(-3, -10, 6, 1);
+    } else {
+        ctx.fillStyle = sk.eye;
+        ctx.fillRect(-4, -14, 3, 2);
+        ctx.fillRect(2, -14, 3, 2);
+        ctx.fillStyle = sk.mouth;
+        ctx.fillRect(-2, -10, 4, 2);
+    }
+
+    // Sağ Kol & Kılıç Savurma Animasyonu
+    const swordCol = SWORD_TIERS[upgrades.swordTier].color;
+    const swingOffset = player.swingTimer > 0 ? Math.sin((1 - player.swingTimer / player.swingDuration) * Math.PI) * 1.45 : 0;
+    ctx.rotate(player.angle + swingOffset - 0.5);
+    // Sağ el
+    ctx.fillStyle = sk.skin;
+    ctx.fillRect(5, -3, 6, 5);
+    // Kılıç kabzası, siperliği ve keskin namlusu
+    ctx.fillStyle = '#78350f';
+    ctx.fillRect(7, -2, 6, 3);
+    ctx.fillStyle = '#334155';
+    ctx.fillRect(12, -5, 3, 9);
+    ctx.fillStyle = swordCol;
+    ctx.fillRect(15, -3, 22, 5);
+    ctx.fillStyle = 'rgba(255,255,255,0.45)';
+    ctx.fillRect(15, -3, 22, 2);
+
+    ctx.filter = 'none';
+    ctx.restore();
+
+    // Alex'in Başının Üstünde Kalplerden Oluşan Can Barı
+    const totalHearts = Math.ceil(player.maxHp / 2);
+    const heartScale = 0.72;
+    const heartSpacing = 12;
+    const rowWidth = totalHearts * heartSpacing;
+    const startHeartX = player.x - rowWidth / 2;
+    const headHeartY = player.y - 38;
+    for (let h = 0; h < totalHearts; h++) {
+        const hpVal = player.hp - h * 2;
+        const st = hpVal >= 2 ? 'full' : (hpVal === 1 ? 'half' : 'empty');
+        ctx.save();
+        ctx.translate(startHeartX + h * heartSpacing, headHeartY);
+        ctx.scale(heartScale, heartScale);
+        drawMinecraftHeart(0, 0, st);
+        ctx.restore();
+    }
+
+    if (player.swingTimer > 0) {
+        ctx.save();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.55)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(player.x, player.y, 48, player.angle - 0.9, player.angle + 0.9);
+        ctx.stroke();
+        ctx.restore();
+    }
+
+    // 8. Çevre Ağaçları, Düşmanlar & Oklar
+    for (const t of trees) {
+        drawTree(t, theme);
+    }
+
+    for (const e of enemies) {
+        drawEnemyModel(e);
+    }
+
+    for (const a of arrows) {
+        ctx.fillStyle = a.isFire ? '#f97316' : '#f8fafc';
+        ctx.fillRect(a.x - 4, a.y - 4, 8, 8);
+    }
+
+    for (const a of turretArrows) {
+        ctx.fillStyle = '#38bdf8';
+        ctx.fillRect(a.x - 4, a.y - 4, 8, 8);
+    }
+
+    // 9. Parçacıklar ve Duman
+    for (const p of particles) {
+        ctx.fillStyle = p.color;
+        ctx.fillRect(p.x, p.y, p.size, p.size);
+    }
+    for (const s of smokeParticles) {
+        ctx.fillStyle = `rgba(200, 200, 200, ${Math.max(0, s.life * 0.4)})`;
+        ctx.fillRect(s.x, s.y, s.size, s.size);
+    }
+
+    ctx.restore();
+}
+
+function gameLoop(timestamp) {
+    if (!lastTime) lastTime = timestamp;
+    const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+    lastTime = timestamp;
+
+    update(dt);
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+function resizeCanvas() {
+    const container = document.getElementById('game-container');
+    const cw = container.clientWidth;
+    const ch = container.clientHeight;
+    const aspect = WORLD_W / WORLD_H;
+
+    let drawW = cw;
+    let drawH = cw / aspect;
+    if (drawH > ch) {
+        drawH = ch;
+        drawW = ch * aspect;
+    }
+
+    canvas.width = WORLD_W;
+    canvas.height = WORLD_H;
+    canvas.style.width = Math.floor(drawW) + 'px';
+    canvas.style.height = Math.floor(drawH) + 'px';
+}
+
+// Klavye ve Fare Olay Dinleyicileri
+window.addEventListener('keydown', (e) => {
+    if (listeningAction) {
+        e.preventDefault();
+        keyBindings[listeningAction] = e.code;
+        listeningAction = null;
+        updateKeybindUI();
+        return;
+    }
+    keys[e.code] = true;
+    if (e.code === 'Space') performAttack();
+    if (e.code === 'KeyE') eatBread();
+    if (e.code === 'KeyB') toggleMerchant();
+    if (e.code === 'Escape') togglePause();
+    if (e.code === 'Digit1') selectSlot(0);
+    if (e.code === 'Digit2') selectSlot(1);
+    if (e.code === 'Digit3') selectSlot(2);
+});
+
+window.addEventListener('keyup', (e) => {
+    keys[e.code] = false;
+});
+
+canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    mouse.x = ((e.clientX - rect.left) / rect.width) * WORLD_W;
+    mouse.y = ((e.clientY - rect.top) / rect.height) * WORLD_H;
+    if (gameState === 'PLAYING' && !analogVector.active) {
+        player.angle = Math.atan2(mouse.y - player.y, mouse.x - player.x);
+    }
+});
+
+canvas.addEventListener('mousedown', (e) => {
+    if (e.button === 0) {
+        performAttack();
+    } else if (e.button === 2) {
+        e.preventDefault();
+        toggleMerchant();
+    }
+});
+
+canvas.addEventListener('contextmenu', (e) => e.preventDefault());
+
+// Dokunmatik D-Pad & Aksiyon Butonları
+function bindHoldButton(id, keyName) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('touchstart', (e) => { e.preventDefault(); keys[keyName] = true; }, { passive: false });
+    el.addEventListener('touchend', (e) => { e.preventDefault(); keys[keyName] = false; }, { passive: false });
+    el.addEventListener('mousedown', (e) => { e.preventDefault(); keys[keyName] = true; });
+    el.addEventListener('mouseup', () => { keys[keyName] = false; });
+    el.addEventListener('mouseleave', () => { keys[keyName] = false; });
+}
+
+bindHoldButton('btn-up', 'TouchUp');
+bindHoldButton('btn-down', 'TouchDown');
+bindHoldButton('btn-left', 'TouchLeft');
+bindHoldButton('btn-right', 'TouchRight');
+
+document.getElementById('btn-attack')?.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    performAttack();
+}, { passive: false });
+document.getElementById('btn-attack')?.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    performAttack();
+});
+
+document.getElementById('btn-eat')?.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    eatBread();
+}, { passive: false });
+document.getElementById('btn-eat')?.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    eatBread();
+});
+
+document.getElementById('btn-merchant')?.addEventListener('touchstart', (e) => {
+    e.preventDefault();
+    toggleMerchant();
+}, { passive: false });
+document.getElementById('btn-merchant')?.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    toggleMerchant();
+});
+
+window.addEventListener('resize', resizeCanvas);
+
+window.onload = function () {
+    resizeCanvas();
+    initSensitivityControls();
+    initAnalogControls();
+    setControlMode('analog_classic');
+    buildWorld();
+    updateTopHUD();
+    requestAnimationFrame(gameLoop);
+};
+</script>
+</body>
+</html>
